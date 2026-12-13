@@ -7,9 +7,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart' as rtc;
 import 'package:livekit_client/livekit_client.dart' as lk;
 import 'package:matrix/matrix.dart';
-import 'package:matrix_voice/features/voice/audio_settings.dart';
 import 'package:matrix_voice/features/voice/voice_controller.dart';
 import 'package:matrix_voice/features/voice/voice_error_format.dart';
+import 'package:matrix_voice/features/voice/voice_media_settings.dart';
 import 'package:matrix_voice/features/voice/voice_models.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -118,7 +118,7 @@ void main() {
   }
 
   VoiceController createController({
-    AudioSettings settings = const AudioSettings(),
+    VoiceMediaSettings settings = const VoiceMediaSettings(),
     Future<lk.LocalVideoTrack> Function(lk.CameraCaptureOptions?)? factory,
   }) {
     return VoiceController(
@@ -139,7 +139,7 @@ void main() {
       lk.CameraCaptureOptions? capturedOptions;
       final vc = VoiceController(
         client,
-        settings: const AudioSettings(
+        settings: const VoiceMediaSettings(
           defaultCameraFacing: VoiceCameraFacing.front,
         ),
         cameraTrackFactory: (options) async {
@@ -351,7 +351,7 @@ void main() {
       var factoryCalls = 0;
       final vc = VoiceController(
         client,
-        settings: const AudioSettings(
+        settings: const VoiceMediaSettings(
           backCameraEnabled: false,
           frontCameraEnabled: false,
         ),
@@ -450,18 +450,66 @@ void main() {
       await vc.setCameraEnabled(true);
 
       await vc.updateSettings(
-        const AudioSettings(
+        const VoiceMediaSettings(
           backCameraEnabled: false,
           frontCameraEnabled: true,
           defaultCameraFacing: VoiceCameraFacing.front,
         ),
       );
+      // カメラ停止は音声設定の反映を待たせないため、テストでは完了を待つ。
+      await vc.waitForCameraOperations();
 
       verify(() => participant.removePublishedTrack('TR_CAM')).called(1);
       verify(() => track.stop()).called(1);
       verify(() => track.dispose()).called(1);
       expect(vc.state.cameraEnabled, isFalse);
       expect(vc.settings.backCameraEnabled, isFalse);
+    });
+
+    test('updateSettings はカメラ停止の完了を待たずに音声設定を反映する', () async {
+      final track = cameraTrack();
+      final gate = Completer<void>();
+      final vc = createController(
+        factory: (options) => defaultFactory(options, track: track),
+      );
+      addTearDown(vc.dispose);
+      vc.debugAttachLkRoomForCameraTest(room);
+      when(
+        () => participant.publishVideoTrack(
+          any(),
+          publishOptions: any(named: 'publishOptions'),
+        ),
+      ).thenAnswer((_) async => publication);
+      when(
+        () => participant.removePublishedTrack(any()),
+      ).thenAnswer((invocation) async {
+        // 停止処理を止めて、updateSettings が完了を待たないことを確認する。
+        if (invocation.positionalArguments.first == 'TR_CAM') {
+          await gate.future;
+        }
+      });
+
+      await vc.setCameraEnabled(true);
+
+      await vc.updateSettings(
+        const VoiceMediaSettings(
+          backCameraEnabled: false,
+          frontCameraEnabled: true,
+          defaultCameraFacing: VoiceCameraFacing.front,
+        ),
+      );
+
+      // カメラ停止はまだ完了していないが、音声設定は反映済み。
+      expect(vc.settings.backCameraEnabled, isFalse);
+      verifyNever(() => track.stop());
+
+      gate.complete();
+      await vc.waitForCameraOperations();
+
+      verify(() => participant.removePublishedTrack('TR_CAM')).called(1);
+      verify(() => track.stop()).called(1);
+      verify(() => track.dispose()).called(1);
+      expect(vc.state.cameraEnabled, isFalse);
     });
 
     test('片方のカメラが無効なら switchCamera は切替を行わない', () async {
@@ -481,7 +529,7 @@ void main() {
 
       await vc.setCameraEnabled(true);
       await vc.updateSettings(
-        const AudioSettings(
+        const VoiceMediaSettings(
           backCameraEnabled: true,
           frontCameraEnabled: false,
         ),
@@ -625,7 +673,7 @@ void main() {
         if (options.cameraPosition == lk.CameraPosition.front) {
           // setCameraPosition の await 中にフロントカメラが無効化されるケース。
           await vc.updateSettings(
-            const AudioSettings(frontCameraEnabled: false),
+            const VoiceMediaSettings(frontCameraEnabled: false),
           );
           settingsChanged = true;
         }

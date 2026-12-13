@@ -1,4 +1,4 @@
-// Issue #48: 通話参加時の初期ミュート設定（VoiceJoinMuteMode / AudioSettings / VoiceController / VoiceSettingsPage）のテスト。
+// Issue #48: 通話参加時の初期ミュート設定（VoiceJoinMuteMode / VoiceMediaSettings / VoiceController / VoiceSettingsPage）のテスト。
 
 import 'dart:async';
 
@@ -8,9 +8,9 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:matrix/matrix.dart';
-import 'package:matrix_voice/features/voice/audio_settings.dart';
 import 'package:matrix_voice/features/voice/ui/voice_settings_page.dart';
 import 'package:matrix_voice/features/voice/voice_controller.dart';
+import 'package:matrix_voice/features/voice/voice_media_settings.dart';
 import 'package:matrix_voice/features/voice/voice_models.dart';
 import 'package:matrix_voice/features/voice/voice_providers.dart';
 import 'package:matrix_voice/l10n/generated/app_localizations.dart';
@@ -20,28 +20,28 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 class _MockVoiceController extends Mock implements VoiceController {}
 
-class _FakeAudioSettings extends Fake implements AudioSettings {}
+class _FakeVoiceMediaSettings extends Fake implements VoiceMediaSettings {}
 
 void main() {
   setUpAll(() {
     sqfliteFfiInit();
-    registerFallbackValue(_FakeAudioSettings());
+    registerFallbackValue(_FakeVoiceMediaSettings());
   });
 
-  group('AudioSettings joinMuteMode', () {
+  group('VoiceMediaSettings joinMuteMode', () {
     test('既定値はスピーカーミュート（マイク・スピーカーともにミュート有効）', () {
-      const settings = AudioSettings();
+      const settings = VoiceMediaSettings();
       expect(settings.joinMuteMode, VoiceJoinMuteMode.speakerMuted);
       expect(settings.joinWithMicMuted, isTrue);
       expect(settings.joinWithSpeakerMuted, isTrue);
     });
 
     test('copyWith と toJson / fromJson のラウンドトリップが全 3 モードで動作する', () {
-      const initial = AudioSettings();
+      const initial = VoiceMediaSettings();
       for (final mode in VoiceJoinMuteMode.values) {
         final modified = initial.copyWith(joinMuteMode: mode);
         expect(modified.joinMuteMode, mode);
-        final roundTripped = AudioSettings.fromJson(modified.toJson());
+        final roundTripped = VoiceMediaSettings.fromJson(modified.toJson());
         expect(roundTripped, equals(modified));
         expect(roundTripped.joinMuteMode, mode);
       }
@@ -71,25 +71,25 @@ void main() {
     });
 
     test('旧バージョン JSON（キー欠落）や不正値からは既定値 speakerMuted にフォールバックする', () {
-      final restored = AudioSettings.fromJson(const {
+      final restored = VoiceMediaSettings.fromJson(const {
         'inputMode': 'vad',
         'vadThresholdDb': -40,
       });
       expect(restored.joinMuteMode, VoiceJoinMuteMode.speakerMuted);
 
-      final unknown = AudioSettings.fromJson(const {
+      final unknown = VoiceMediaSettings.fromJson(const {
         'joinMuteMode': 'unknown_value',
       });
       expect(unknown.joinMuteMode, VoiceJoinMuteMode.speakerMuted);
 
-      final invalidType = AudioSettings.fromJson(const {
+      final invalidType = VoiceMediaSettings.fromJson(const {
         'joinMuteMode': 123,
       });
       expect(invalidType.joinMuteMode, VoiceJoinMuteMode.speakerMuted);
     });
 
-    test('joinMuteMode のみ異なる AudioSettings は等価にならない', () {
-      const base = AudioSettings();
+    test('joinMuteMode のみ異なる VoiceMediaSettings は等価にならない', () {
+      const base = VoiceMediaSettings();
       final mic = base.copyWith(joinMuteMode: VoiceJoinMuteMode.micMuted);
       final none = base.copyWith(joinMuteMode: VoiceJoinMuteMode.none);
       expect(base == mic, isFalse);
@@ -97,9 +97,9 @@ void main() {
       expect(mic == none, isFalse);
     });
 
-    test('AudioSettingsStore で保存・復元できる', () async {
+    test('VoiceMediaSettingsStore で保存・復元できる', () async {
       SharedPreferences.setMockInitialValues({});
-      final store = AudioSettingsStore();
+      final store = VoiceMediaSettingsStore();
 
       final initial = await store.load();
       expect(initial.joinMuteMode, VoiceJoinMuteMode.speakerMuted);
@@ -158,7 +158,7 @@ void main() {
       await client.dispose();
     });
 
-    Future<VoiceCallState> joinAndCaptureConnecting(AudioSettings settings) async {
+    Future<VoiceCallState> joinAndCaptureConnecting(VoiceMediaSettings settings) async {
       final vc = VoiceController(
         client,
         settings: settings,
@@ -184,7 +184,7 @@ void main() {
       ];
       for (final (mode, expectedMic, expectedSpeaker) in cases) {
         final connecting = await joinAndCaptureConnecting(
-          AudioSettings(joinMuteMode: mode),
+          VoiceMediaSettings(joinMuteMode: mode),
         );
         expect(connecting.selfMuted, expectedMic, reason: 'mode=$mode');
         expect(connecting.selfDeafened, expectedSpeaker, reason: 'mode=$mode');
@@ -195,7 +195,7 @@ void main() {
         () async {
       final vc = VoiceController(
         client,
-        settings: const AudioSettings(
+        settings: const VoiceMediaSettings(
           joinMuteMode: VoiceJoinMuteMode.speakerMuted,
         ),
         httpClient: MockClient((_) async => http.Response('', 500)),
@@ -244,7 +244,7 @@ void main() {
         () async {
       final vc = VoiceController(
         client,
-        settings: const AudioSettings(
+        settings: const VoiceMediaSettings(
           joinMuteMode: VoiceJoinMuteMode.speakerMuted,
         ),
         httpClient: MockClient((_) async => http.Response('', 500)),
@@ -324,7 +324,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        container.read(audioSettingsProvider).value?.joinMuteMode,
+        container.read(voiceMediaSettingsProvider).value?.joinMuteMode,
         VoiceJoinMuteMode.micMuted,
       );
 
@@ -335,12 +335,12 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        container.read(audioSettingsProvider).value?.joinMuteMode,
+        container.read(voiceMediaSettingsProvider).value?.joinMuteMode,
         VoiceJoinMuteMode.none,
       );
 
       // SharedPreferences に永続化されていることを確認
-      final saved = await AudioSettingsStore().load();
+      final saved = await VoiceMediaSettingsStore().load();
       expect(saved.joinMuteMode, VoiceJoinMuteMode.none);
     });
   });

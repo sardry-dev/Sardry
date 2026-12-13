@@ -85,7 +85,7 @@ flowchart TD
         CM["ClientManager"]
         ST["SpaceTreeProvider"]
         VC["VoiceController"]
-        AS["AudioSettings"]
+        AS["VoiceMediaSettings"]
     end
     subgraph Core["コア"]
         SDK["matrix Dart SDK<br/>sync / E2EE(vodozemac) / DB(sqlite)"]
@@ -339,7 +339,7 @@ OpenID トークンを取得し、`/get_token` で JWT を取得する。失敗�
 #### [NEW] rtc/key_transport.dart / rtc/matrix_key_provider.dart（Phase 4b）
 送信: 暗号化した to-device イベント `io.element.call.encryption_keys` で自分の鍵を配る。受信: 届いた鍵を livekit の `BaseKeyProvider` に渡す。参加者が退出したら鍵をローテーションする。
 
-#### [NEW] voice_controller.dart / audio_settings.dart / vad_gate.dart / ptt_service.dart
+#### [NEW] voice_controller.dart / voice_media_settings.dart / vad_gate.dart / ptt_service.dart
 
 #### [NEW] ui/voice_channel_view.dart / ui/participant_tile.dart / ui/voice_settings_page.dart
 
@@ -435,7 +435,7 @@ Android 実機の前面／背面カメラを LiveKit の `TrackSource.camera` �
 
 - **対象ファイル**: `lib/features/voice/voice_controller.dart`（カメラの開始・停止・切替）、
   `lib/features/voice/voice_models.dart`（`VoiceCameraFacing` / `isLocal` / `cameraEnabled` など）、
-  `lib/features/voice/audio_settings.dart`（有効な向き・初期向き・JSON 永続化）、
+  `lib/features/voice/voice_media_settings.dart`（有効な向き・初期向き・JSON 永続化）、
   `lib/features/voice/voice_error_format.dart`（`VoiceCameraException`）、
   `lib/features/voice/ui/{voice_channel_view,video_stream_tile,video_view_helpers,camera_settings_page,voice_settings_widgets}.dart`、
   `lib/features/settings/settings_page.dart`（「カメラ」セクションの追加と表示制御）、

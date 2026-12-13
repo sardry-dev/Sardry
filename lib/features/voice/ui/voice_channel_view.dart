@@ -16,8 +16,8 @@ import '../../../app/theme.dart';
 import '../../../app/widgets/mv_card.dart';
 import '../../../core/client_manager.dart';
 import '../../chat/unread_badges.dart';
-import '../audio_settings.dart';
 import '../voice_error_format.dart';
+import '../voice_media_settings.dart';
 import '../voice_models.dart';
 import '../voice_providers.dart';
 import 'fullscreen_video_view.dart';
@@ -42,7 +42,7 @@ class VoiceChannelView extends ConsumerWidget {
     final participants = ref.watch(roomVoiceParticipantsProvider(roomId)).value ?? const [];
     final joined = call.roomId == roomId && call.isActive;
     final compact = isCompactLayout(context);
-    final settings = ref.watch(audioSettingsProvider).value ?? const AudioSettings();
+    final settings = ref.watch(voiceMediaSettingsProvider).value ?? const VoiceMediaSettings();
     final ptt = settings.inputMode == VoiceInputMode.pushToTalk;
     final l10n = context.l10n;
 
@@ -157,7 +157,7 @@ class VoiceChannelView extends ConsumerWidget {
 bool _canSwitchLocalCamera(
   VoiceVideoStream stream,
   VoiceConnectionStatus status,
-  AudioSettings settings,
+  VoiceMediaSettings settings,
   bool busy,
 ) =>
     stream.isLocal &&
@@ -276,7 +276,7 @@ class _StreamSelectorLayout extends ConsumerWidget {
   final List<VoiceVideoStream> streams;
   final Set<String> watchedStreamIds;
   final List<VoiceParticipant> participants;
-  final AudioSettings settings;
+  final VoiceMediaSettings settings;
   final VoiceConnectionStatus status;
   final bool cameraBusy;
   final bool compact;
@@ -442,7 +442,7 @@ class _FocusedStreamLayout extends ConsumerStatefulWidget {
   final List<VoiceVideoStream> otherStreams;
   final Set<String> watchedStreamIds;
   final List<VoiceParticipant> participants;
-  final AudioSettings settings;
+  final VoiceMediaSettings settings;
   final VoiceConnectionStatus status;
   final bool cameraBusy;
   final bool compact;
@@ -977,7 +977,7 @@ class _ControlsState extends ConsumerState<_Controls> {
       );
     }
     final settings =
-        ref.watch(audioSettingsProvider).value ?? const AudioSettings();
+        ref.watch(voiceMediaSettingsProvider).value ?? const VoiceMediaSettings();
     final cameraUiSupported = ref.watch(voiceCameraUiSupportedProvider);
     final cameraUnavailable =
         !call.cameraEnabled && !settings.anyCameraEnabled;

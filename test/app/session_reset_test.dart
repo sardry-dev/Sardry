@@ -13,9 +13,9 @@ import 'package:matrix_voice/core/client_manager.dart';
 import 'package:matrix_voice/features/chat/composer_state.dart';
 import 'package:matrix_voice/features/e2ee/bootstrap_wizard.dart';
 import 'package:matrix_voice/features/e2ee/key_backup.dart';
-import 'package:matrix_voice/features/voice/audio_settings.dart';
 import 'package:matrix_voice/features/voice/ptt_service.dart';
 import 'package:matrix_voice/features/voice/voice_controller.dart';
+import 'package:matrix_voice/features/voice/voice_media_settings.dart';
 import 'package:matrix_voice/features/voice/voice_models.dart';
 import 'package:matrix_voice/features/voice/voice_providers.dart';
 import 'package:mocktail/mocktail.dart';
@@ -31,11 +31,11 @@ class _MockPttService extends Mock implements PttService {}
 
 class _FakeDb extends Fake implements DatabaseApi {}
 
-class _FakeAudioSettings extends Fake implements AudioSettings {}
+class _FakeVoiceMediaSettings extends Fake implements VoiceMediaSettings {}
 
 void main() {
   setUpAll(() {
-    registerFallbackValue(_FakeAudioSettings());
+    registerFallbackValue(_FakeVoiceMediaSettings());
   });
 
   test('resetSessionProviders が E2EE スキップ・ナビ・コンポーザ・暗号化情報・VoiceController をすべて初期化する',
@@ -269,7 +269,7 @@ void main() {
     expect(c2.read(e2eeSetupSkippedProvider), isFalse);
   });
 
-  testWidgets('リモートログアウト時にルートが閉じられ、再ログイン時に新しい VoiceController へ AudioSettings が再適用される',
+  testWidgets('リモートログアウト時にルートが閉じられ、再ログイン時に新しい VoiceController へ VoiceMediaSettings が再適用される',
       (tester) async {
     SharedPreferences.setMockInitialValues({});
     final loginCtrl = StreamController<LoginState>();
@@ -303,8 +303,8 @@ void main() {
         )).thenAnswer((_) async {});
     when(() => ptt.dispose()).thenAnswer((_) async {});
 
-    const customSettings = AudioSettings(inputMode: VoiceInputMode.pushToTalk);
-    await AudioSettingsStore().save(customSettings);
+    const customSettings = VoiceMediaSettings(inputMode: VoiceInputMode.pushToTalk);
+    await VoiceMediaSettingsStore().save(customSettings);
 
     final container = ProviderContainer(
       overrides: [
@@ -323,12 +323,12 @@ void main() {
         }),
         voiceControllerProvider.overrideWith((ref) {
           final v = _MockVoiceController();
-          var currentSettings = const AudioSettings();
+          var currentSettings = const VoiceMediaSettings();
           when(() => v.state).thenReturn(const VoiceCallState());
           when(() => v.stateStream).thenAnswer((_) => const Stream.empty());
           when(() => v.settings).thenAnswer((_) => currentSettings);
           when(() => v.updateSettings(any())).thenAnswer((inv) async {
-            currentSettings = inv.positionalArguments.first as AudioSettings;
+            currentSettings = inv.positionalArguments.first as VoiceMediaSettings;
           });
           when(() => v.dispose()).thenAnswer((_) async {});
           voices.add(v);

@@ -63,7 +63,6 @@ import '../../core/logging.dart';
 import '../../l10n/generated/app_localizations.dart';
 import 'android_recording.dart';
 import 'audio_backend.dart';
-import 'audio_settings.dart';
 import 'participant_audio_settings.dart';
 import 'rtc/call_membership.dart';
 import 'rtc/key_transport.dart';
@@ -76,6 +75,7 @@ import 'rtc/transport_discovery.dart';
 import 'stream_audio_settings.dart';
 import 'vad_gate.dart';
 import 'voice_error_format.dart';
+import 'voice_media_settings.dart';
 import 'voice_models.dart';
 
 /// マイク入力で RNNoise・入力ゲインが利用可能かどうか（Linux / Windows / Android）。
@@ -120,7 +120,7 @@ class MvAudioCaptureOptions extends lk.AudioCaptureOptions {
   }
 }
 
-/// [AudioSettings] から LiveKit の音声キャプチャオプションを組み立てる。
+/// [VoiceMediaSettings] から LiveKit の音声キャプチャオプションを組み立てる。
 ///
 /// - Linux / Windows: `rnnoise` 時は `rnnoise: true` を付け WebRTC NS を無効にする。
 ///   外部キャプチャ（miniaudio）を使うため RNNoise または入力ゲイン != 0 dB の間は
@@ -130,7 +130,7 @@ class MvAudioCaptureOptions extends lk.AudioCaptureOptions {
 /// - その他の非対応環境: `rnnoise` 選択時は WebRTC 標準 NS にフォールバックし、
 ///   ノイズ抑制の退行を防ぐ。
 MvAudioCaptureOptions buildAudioCaptureOptions(
-  AudioSettings settings, {
+  VoiceMediaSettings settings, {
   bool? rnnoiseAvailable,
   bool? disablesAec,
 }) {
@@ -168,7 +168,7 @@ MvAudioCaptureOptions buildAudioCaptureOptions(
 /// 録音の継続をアプリ側から要求する（android_recording.dart）ため、送信用と同じ
 /// オプションをそのまま使う。
 MvAudioCaptureOptions buildMeterCaptureOptions(
-  AudioSettings settings, {
+  VoiceMediaSettings settings, {
   bool? rnnoiseAvailable,
   bool? disablesAec,
 }) {
@@ -252,7 +252,7 @@ typedef CameraTrackFactory = Future<lk.LocalVideoTrack> Function(
 class VoiceController {
   VoiceController(
     this.client, {
-    AudioSettings settings = const AudioSettings(),
+    VoiceMediaSettings settings = const VoiceMediaSettings(),
     http.Client? httpClient,
     MatrixRtcSessionManager? sessionManager,
     this.tokenEndpointOrder = const [
@@ -330,8 +330,8 @@ class VoiceController {
   final RemoteAudioNoiseSuppressionApplier _applyRemoteNoiseSuppression;
   final CameraTrackFactory _cameraTrackFactory;
 
-  AudioSettings _settings;
-  AudioSettings get settings => _settings;
+  VoiceMediaSettings _settings;
+  VoiceMediaSettings get settings => _settings;
 
   late VoiceCallState _state;
   VoiceCallState get state => _state;
@@ -2665,6 +2665,14 @@ class VoiceController {
     }
   }
 
+  /// テスト用: 進行中・予約済みのカメラ操作が終わるまで待つ。
+  @visibleForTesting
+  Future<void> waitForCameraOperations() async {
+    while (_cameraOp != null) {
+      await _cameraOp;
+    }
+  }
+
   Future<void> _startLocalCamera() async {
     if (_cameraTrack != null) return;
     final facing = _settings.effectiveDefaultCameraFacing;
@@ -2850,13 +2858,13 @@ class VoiceController {
       buildAudioCaptureOptions(_settings);
 
   bool _updatingSettings = false;
-  AudioSettings? _pendingSettings;
+  VoiceMediaSettings? _pendingSettings;
 
-  /// 設定を反映する（保存は呼び出し側で AudioSettingsStore を使う）。
+  /// 設定を反映する（保存は呼び出し側で VoiceMediaSettingsStore を使う）。
   ///
   /// 連続呼び出し（スライダーのドラッグ等）による `restartTrack` やメーター再起動の
   /// 並行競合を防ぐため、実行中は最新の設定を保留して直列に適用する。
-  Future<void> updateSettings(AudioSettings next) async {
+  Future<void> updateSettings(VoiceMediaSettings next) async {
     _pendingSettings = next;
     if (_updatingSettings) return;
     _updatingSettings = true;
@@ -2871,7 +2879,7 @@ class VoiceController {
     }
   }
 
-  Future<void> _applySettings(AudioSettings next) async {
+  Future<void> _applySettings(VoiceMediaSettings next) async {
     final prev = _settings;
     final prevOpts = buildAudioCaptureOptions(prev);
     final nextOpts = buildAudioCaptureOptions(next);
@@ -2882,7 +2890,13 @@ class VoiceController {
         : _cameraStartingFacing;
     if (activeCameraFacing != null &&
         !next.isCameraFacingEnabled(activeCameraFacing)) {
-      await setCameraEnabled(false);
+      // 音声設定の反映をカメラ停止待ちで遅らせない。停止要求は同期的に立ち、
+      // 実際の解放はカメラ操作の直列キューで進む。
+      unawaited(
+        setCameraEnabled(false).catchError((Object e, StackTrace s) {
+          log('voice').warning('カメラの自動停止に失敗しました', e, s);
+        }),
+      );
     }
     _gate.thresholdDb = next.vadThresholdDb;
     final gainChanged = prev.inputGainDb != next.inputGainDb;

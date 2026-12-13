@@ -3,24 +3,24 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:matrix_voice/features/chat/chat_settings.dart';
-import 'package:matrix_voice/features/voice/audio_settings.dart';
+import 'package:matrix_voice/features/voice/voice_media_settings.dart';
 import 'package:matrix_voice/features/voice/voice_models.dart';
 import 'package:matrix_voice/platform/notification_settings.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  group('AudioSettingsStore.load', () {
-    Future<AudioSettings> loadWith(String raw) {
-      SharedPreferences.setMockInitialValues({'audio_settings.v1': raw});
-      return AudioSettingsStore().load();
+  group('VoiceMediaSettingsStore.load', () {
+    Future<VoiceMediaSettings> loadWith(String raw) {
+      SharedPreferences.setMockInitialValues({'voice_media_settings.v1': raw});
+      return VoiceMediaSettingsStore().load();
     }
 
     test('壊れた JSON / Map 以外の JSON は既定値になる', () async {
-      expect(await loadWith('{broken'), const AudioSettings());
-      expect(await loadWith('[]'), const AudioSettings());
-      expect(await loadWith('"text"'), const AudioSettings());
-      expect(await loadWith('42'), const AudioSettings());
-      expect(await loadWith('null'), const AudioSettings());
+      expect(await loadWith('{broken'), const VoiceMediaSettings());
+      expect(await loadWith('[]'), const VoiceMediaSettings());
+      expect(await loadWith('"text"'), const VoiceMediaSettings());
+      expect(await loadWith('42'), const VoiceMediaSettings());
+      expect(await loadWith('null'), const VoiceMediaSettings());
     });
 
     test('型が不正なフィールドだけ既定値にし、他のフィールドは保持する', () async {
@@ -37,7 +37,7 @@ void main() {
         "autoGainControl": false,
         "joinMuteMode": 3
       }''');
-      const d = AudioSettings();
+      const d = VoiceMediaSettings();
       expect(s.inputDeviceId, isNull);
       expect(s.outputDeviceId, 'speaker-1');
       expect(s.inputMode, VoiceInputMode.pushToTalk);
@@ -53,7 +53,7 @@ void main() {
 
     test('旧キー noiseSuppression の型も不正なら既定のノイズ抑制モードになる', () async {
       final s = await loadWith('{"noiseSuppression": "off"}');
-      expect(s.noiseSuppressionMode, const AudioSettings().noiseSuppressionMode);
+      expect(s.noiseSuppressionMode, const VoiceMediaSettings().noiseSuppressionMode);
     });
   });
 

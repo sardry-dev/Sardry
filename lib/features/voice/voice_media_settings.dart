@@ -1,4 +1,4 @@
-// 音声設定のモデルと永続化。
+// 通話メディア設定（音声・カメラ）のモデルと永続化。
 
 import 'dart:convert';
 
@@ -9,8 +9,8 @@ import '../../core/logging.dart';
 import 'voice_models.dart';
 
 @immutable
-class AudioSettings {
-  const AudioSettings({
+class VoiceMediaSettings {
+  const VoiceMediaSettings({
     this.inputDeviceId,
     this.outputDeviceId,
     this.inputMode = VoiceInputMode.vad,
@@ -93,7 +93,7 @@ class AudioSettings {
   bool get noiseSuppression =>
       noiseSuppressionMode == NoiseSuppressionMode.rnnoise;
 
-  AudioSettings copyWith({
+  VoiceMediaSettings copyWith({
     String? inputDeviceId,
     bool clearInputDevice = false,
     String? outputDeviceId,
@@ -118,7 +118,7 @@ class AudioSettings {
       backEnabled: back,
       frontEnabled: front,
     );
-    return AudioSettings(
+    return VoiceMediaSettings(
       inputDeviceId:
           clearInputDevice ? null : (inputDeviceId ?? this.inputDeviceId),
       outputDeviceId:
@@ -177,12 +177,12 @@ class AudioSettings {
       };
 
   /// 保存済み JSON から復元する。型が合わないフィールドは例外にせず既定値を使う。
-  factory AudioSettings.fromJson(Map<String, Object?> json) {
-    const d = AudioSettings();
+  factory VoiceMediaSettings.fromJson(Map<String, Object?> json) {
+    const d = VoiceMediaSettings();
     T? field<T>(String key) {
       final v = json[key];
       if (v == null || v is T) return v as T?;
-      log('voice').fine('音声設定の $key の型が不正なため既定値を使います: ${v.runtimeType}');
+      log('voice').fine('通話メディア設定の $key の型が不正なため既定値を使います: ${v.runtimeType}');
       return null;
     }
 
@@ -211,7 +211,7 @@ class AudioSettings {
       backEnabled: backCameraEnabled,
       frontEnabled: frontCameraEnabled,
     );
-    return AudioSettings(
+    return VoiceMediaSettings(
       inputDeviceId: field<String>('inputDeviceId'),
       outputDeviceId: field<String>('outputDeviceId'),
       inputMode: VoiceInputMode.values.firstWhere(
@@ -242,35 +242,35 @@ class AudioSettings {
 
   @override
   bool operator ==(Object other) =>
-      other is AudioSettings &&
+      other is VoiceMediaSettings &&
       jsonEncode(other.toJson()) == jsonEncode(toJson());
 
   @override
   int get hashCode => jsonEncode(toJson()).hashCode;
 }
 
-/// [AudioSettings] を shared_preferences に保存する。
-class AudioSettingsStore {
-  static const _key = 'audio_settings.v1';
+/// [VoiceMediaSettings] を shared_preferences に保存する。
+class VoiceMediaSettingsStore {
+  static const _key = 'voice_media_settings.v1';
 
-  Future<AudioSettings> load() async {
+  Future<VoiceMediaSettings> load() async {
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString(_key);
-    if (raw == null) return const AudioSettings();
+    if (raw == null) return const VoiceMediaSettings();
     try {
       final decoded = jsonDecode(raw);
       if (decoded is! Map) {
-        log('voice').warning('保存された音声設定が JSON オブジェクトではないため既定値を使います');
-        return const AudioSettings();
+        log('voice').warning('保存された通話メディア設定が JSON オブジェクトではないため既定値を使います');
+        return const VoiceMediaSettings();
       }
-      return AudioSettings.fromJson(decoded.cast<String, Object?>());
+      return VoiceMediaSettings.fromJson(decoded.cast<String, Object?>());
     } on FormatException catch (e) {
-      log('voice').warning('保存された音声設定の JSON が壊れているため既定値を使います', e);
-      return const AudioSettings();
+      log('voice').warning('保存された通話メディア設定の JSON が壊れているため既定値を使います', e);
+      return const VoiceMediaSettings();
     }
   }
 
-  Future<void> save(AudioSettings settings) async {
+  Future<void> save(VoiceMediaSettings settings) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_key, jsonEncode(settings.toJson()));
   }

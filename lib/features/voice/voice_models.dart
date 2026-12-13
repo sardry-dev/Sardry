@@ -372,7 +372,7 @@ class VoiceCallState {
   /// 最後に配信したカメラの向き（停止後も保持される）。
   ///
   /// 配信していないときは「最後に使った向き」であり、再開始時はこの値ではなく
-  /// 設定の初期向き（`AudioSettings.effectiveDefaultCameraFacing`）を使う。
+  /// 設定の初期向き（`VoiceMediaSettings.effectiveDefaultCameraFacing`）を使う。
   final VoiceCameraFacing cameraFacing;
 
   /// SFU との往復遅延（分かる場合）。

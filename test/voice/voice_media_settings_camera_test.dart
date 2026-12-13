@@ -1,13 +1,13 @@
 // カメラ設定（有効な向き・初期カメラ向き）のモデルと JSON 後方互換のテスト。
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:matrix_voice/features/voice/audio_settings.dart';
+import 'package:matrix_voice/features/voice/voice_media_settings.dart';
 import 'package:matrix_voice/features/voice/voice_models.dart';
 
 void main() {
-  group('AudioSettings カメラ既定値', () {
+  group('VoiceMediaSettings カメラ既定値', () {
     test('既定ではリア・フロントとも有効で初期はリア', () {
-      const s = AudioSettings();
+      const s = VoiceMediaSettings();
       expect(s.backCameraEnabled, isTrue);
       expect(s.frontCameraEnabled, isTrue);
       expect(s.defaultCameraFacing, VoiceCameraFacing.back);
@@ -17,7 +17,7 @@ void main() {
     });
   });
 
-  group('AudioSettings カメラ getter の全組み合わせ', () {
+  group('VoiceMediaSettings カメラ getter の全組み合わせ', () {
     void expectCase({
       required bool back,
       required bool front,
@@ -26,7 +26,7 @@ void main() {
       required bool canSwitch,
       required VoiceCameraFacing? effective,
     }) {
-      final s = AudioSettings(
+      final s = VoiceMediaSettings(
         backCameraEnabled: back,
         frontCameraEnabled: front,
         defaultCameraFacing: defaultFacing,
@@ -87,26 +87,26 @@ void main() {
     });
   });
 
-  group('AudioSettings.copyWith のフォールバック', () {
+  group('VoiceMediaSettings.copyWith のフォールバック', () {
     test('初期がリアのときフロントだけ無効にしてもリアのまま', () {
-      final s = const AudioSettings().copyWith(frontCameraEnabled: false);
+      final s = const VoiceMediaSettings().copyWith(frontCameraEnabled: false);
       expect(s.defaultCameraFacing, VoiceCameraFacing.back);
     });
 
     test('初期がフロントのときフロントを無効にするとリアへ寄せる', () {
-      final s = const AudioSettings()
+      final s = const VoiceMediaSettings()
           .copyWith(defaultCameraFacing: VoiceCameraFacing.front)
           .copyWith(frontCameraEnabled: false);
       expect(s.defaultCameraFacing, VoiceCameraFacing.back);
     });
 
     test('初期がリアのときリアを無効にするとフロントへ寄せる', () {
-      final s = const AudioSettings().copyWith(backCameraEnabled: false);
+      final s = const VoiceMediaSettings().copyWith(backCameraEnabled: false);
       expect(s.defaultCameraFacing, VoiceCameraFacing.front);
     });
 
     test('両方無効にしても最後の向きは保持する（UI では選択なし表示）', () {
-      final s = const AudioSettings()
+      final s = const VoiceMediaSettings()
           .copyWith(defaultCameraFacing: VoiceCameraFacing.front)
           .copyWith(backCameraEnabled: false, frontCameraEnabled: false);
       expect(s.defaultCameraFacing, VoiceCameraFacing.front);
@@ -114,7 +114,7 @@ void main() {
     });
 
     test('無効な向きを明示指定しても有効な側へ寄せる', () {
-      final s = const AudioSettings().copyWith(
+      final s = const VoiceMediaSettings().copyWith(
         backCameraEnabled: true,
         frontCameraEnabled: false,
         defaultCameraFacing: VoiceCameraFacing.front,
@@ -123,9 +123,9 @@ void main() {
     });
   });
 
-  group('AudioSettings JSON', () {
+  group('VoiceMediaSettings JSON', () {
     test('toJson / fromJson を往復できる', () {
-      const s = AudioSettings(
+      const s = VoiceMediaSettings(
         backCameraEnabled: false,
         frontCameraEnabled: true,
         defaultCameraFacing: VoiceCameraFacing.front,
@@ -134,11 +134,11 @@ void main() {
       expect(json['backCameraEnabled'], isFalse);
       expect(json['frontCameraEnabled'], isTrue);
       expect(json['defaultCameraFacing'], 'front');
-      expect(AudioSettings.fromJson(json), s);
+      expect(VoiceMediaSettings.fromJson(json), s);
     });
 
     test('旧 JSON（カメラキー欠落）は既定値になる', () {
-      final s = AudioSettings.fromJson({
+      final s = VoiceMediaSettings.fromJson({
         'inputMode': 'pushToTalk',
         'joinMuteMode': 'none',
       });
@@ -150,12 +150,12 @@ void main() {
     });
 
     test('未知の enum 名は既定値になる', () {
-      final s = AudioSettings.fromJson({'defaultCameraFacing': 'sideways'});
+      final s = VoiceMediaSettings.fromJson({'defaultCameraFacing': 'sideways'});
       expect(s.defaultCameraFacing, VoiceCameraFacing.back);
     });
 
     test('不正な型のカメラ設定は既定値になる', () {
-      final s = AudioSettings.fromJson({
+      final s = VoiceMediaSettings.fromJson({
         'backCameraEnabled': 'yes',
         'frontCameraEnabled': 1,
       });
@@ -164,7 +164,7 @@ void main() {
     });
 
     test('fromJson でも無効側の初期向きを有効な側へ正規化する', () {
-      final s = AudioSettings.fromJson({
+      final s = VoiceMediaSettings.fromJson({
         'backCameraEnabled': true,
         'frontCameraEnabled': false,
         'defaultCameraFacing': 'front',

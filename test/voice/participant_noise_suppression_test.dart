@@ -8,13 +8,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:matrix/matrix.dart';
 import 'package:matrix_voice/app/theme.dart';
-import 'package:matrix_voice/features/voice/audio_settings.dart';
 import 'package:matrix_voice/features/voice/participant_audio_settings.dart';
 import 'package:matrix_voice/features/voice/rtc/call_membership.dart';
 import 'package:matrix_voice/features/voice/rtc/matrix_rtc_session.dart';
 import 'package:matrix_voice/features/voice/ui/participant_tile.dart';
 import 'package:matrix_voice/features/voice/ui/voice_settings_page.dart';
 import 'package:matrix_voice/features/voice/voice_controller.dart';
+import 'package:matrix_voice/features/voice/voice_media_settings.dart';
 import 'package:matrix_voice/features/voice/voice_models.dart';
 import 'package:matrix_voice/features/voice/voice_providers.dart';
 import 'package:matrix_voice/l10n/generated/app_localizations.dart';
@@ -86,16 +86,16 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  group('AudioSettings.defaultRemoteNoiseSuppression', () {
+  group('VoiceMediaSettings.defaultRemoteNoiseSuppression', () {
     test('既定値は false で JSON 往復と型不正時のフォールバックができる', () {
-      const defaults = AudioSettings();
+      const defaults = VoiceMediaSettings();
       expect(defaults.defaultRemoteNoiseSuppression, isFalse);
 
       final enabled = defaults.copyWith(defaultRemoteNoiseSuppression: true);
-      final restored = AudioSettings.fromJson(enabled.toJson());
+      final restored = VoiceMediaSettings.fromJson(enabled.toJson());
       expect(restored.defaultRemoteNoiseSuppression, isTrue);
 
-      final malformed = AudioSettings.fromJson({
+      final malformed = VoiceMediaSettings.fromJson({
         'defaultRemoteNoiseSuppression': 'yes',
       });
       expect(malformed.defaultRemoteNoiseSuppression, isFalse);
@@ -236,7 +236,7 @@ void main() {
       await vc.dispose();
       final vc2 = VoiceController(
         client,
-        settings: const AudioSettings(defaultRemoteNoiseSuppression: true),
+        settings: const VoiceMediaSettings(defaultRemoteNoiseSuppression: true),
       );
       addTearDown(vc2.dispose);
       await vc2.restoreParticipantNoiseSuppressionPreferences();
@@ -311,7 +311,7 @@ void main() {
 
     setUp(() {
       vc = _MockVoiceController();
-      when(() => vc.settings).thenReturn(const AudioSettings());
+      when(() => vc.settings).thenReturn(const VoiceMediaSettings());
       when(() => vc.audioDevicesChanged).thenAnswer((_) => const Stream.empty());
       when(() => vc.inputLevelDb).thenAnswer((_) => const Stream.empty());
       when(() => vc.listAudioDevices()).thenAnswer((_) async => const []);
@@ -321,7 +321,7 @@ void main() {
     });
 
     setUpAll(() {
-      registerFallbackValue(const AudioSettings());
+      registerFallbackValue(const VoiceMediaSettings());
     });
 
     testWidgets('設定画面から全ユーザーのノイズ除去デフォルト値を切り替えられる', (tester) async {
@@ -360,7 +360,7 @@ void main() {
       verify(
         () => vc.updateSettings(
           any(
-            that: isA<AudioSettings>().having(
+            that: isA<VoiceMediaSettings>().having(
               (s) => s.defaultRemoteNoiseSuppression,
               'defaultRemoteNoiseSuppression',
               isTrue,

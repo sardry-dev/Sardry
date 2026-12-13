@@ -10,10 +10,10 @@ import 'package:matrix_voice/app/navigation.dart';
 import 'package:matrix_voice/core/client_manager.dart';
 import 'package:matrix_voice/features/shell/channel_sidebar.dart';
 import 'package:matrix_voice/features/spaces/space_tree.dart';
-import 'package:matrix_voice/features/voice/audio_settings.dart';
 import 'package:matrix_voice/features/voice/ui/participant_tile.dart';
 import 'package:matrix_voice/features/voice/ui/voice_channel_view.dart';
 import 'package:matrix_voice/features/voice/voice_controller.dart';
+import 'package:matrix_voice/features/voice/voice_media_settings.dart';
 import 'package:matrix_voice/features/voice/voice_models.dart';
 import 'package:matrix_voice/features/voice/voice_providers.dart';
 import 'package:matrix_voice/l10n/generated/app_localizations.dart';
@@ -26,9 +26,9 @@ class _MockRoom extends Mock implements Room {}
 
 class _MockVoiceController extends Mock implements VoiceController {}
 
-class _FixedAudioSettingsNotifier extends AudioSettingsNotifier {
+class _FixedVoiceMediaSettingsNotifier extends VoiceMediaSettingsNotifier {
   @override
-  Future<AudioSettings> build() async => const AudioSettings();
+  Future<VoiceMediaSettings> build() async => const VoiceMediaSettings();
 }
 
 void main() {
@@ -94,7 +94,7 @@ void main() {
         voiceCallStateProvider.overrideWith((ref) => Stream.value(callState)),
         roomVoiceParticipantsProvider(roomId)
             .overrideWith((ref) => Stream.value(participants)),
-        audioSettingsProvider.overrideWith(_FixedAudioSettingsNotifier.new),
+        voiceMediaSettingsProvider.overrideWith(_FixedVoiceMediaSettingsNotifier.new),
       ],
     );
     addTearDown(container.dispose);

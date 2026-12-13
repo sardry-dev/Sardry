@@ -9,13 +9,13 @@ import 'package:matrix/matrix.dart';
 import 'package:matrix_voice/app/theme.dart';
 import 'package:matrix_voice/app/widgets/mv_card.dart';
 import 'package:matrix_voice/core/client_manager.dart';
-import 'package:matrix_voice/features/voice/audio_settings.dart';
 import 'package:matrix_voice/features/voice/ui/camera_settings_page.dart';
 import 'package:matrix_voice/features/voice/ui/video_stream_tile.dart';
 import 'package:matrix_voice/features/voice/ui/voice_channel_view.dart';
 import 'package:matrix_voice/features/voice/ui/voice_settings_page.dart';
 import 'package:matrix_voice/features/voice/voice_controller.dart';
 import 'package:matrix_voice/features/voice/voice_error_format.dart';
+import 'package:matrix_voice/features/voice/voice_media_settings.dart';
 import 'package:matrix_voice/features/voice/voice_models.dart';
 import 'package:matrix_voice/features/voice/voice_providers.dart';
 import 'package:matrix_voice/l10n/generated/app_localizations.dart';
@@ -28,13 +28,13 @@ class _MockRoom extends Mock implements Room {}
 
 class _MockVoiceController extends Mock implements VoiceController {}
 
-class _FixedSettingsNotifier extends AudioSettingsNotifier {
+class _FixedSettingsNotifier extends VoiceMediaSettingsNotifier {
   _FixedSettingsNotifier(this.initial);
 
-  final AudioSettings initial;
+  final VoiceMediaSettings initial;
 
   @override
-  Future<AudioSettings> build() async => initial;
+  Future<VoiceMediaSettings> build() async => initial;
 }
 
 void main() {
@@ -56,7 +56,7 @@ void main() {
   setUpAll(() {
     registerFallbackValue(const RoomId(roomId));
     registerFallbackValue(_MockRoom());
-    registerFallbackValue(const AudioSettings());
+    registerFallbackValue(const VoiceMediaSettings());
   });
 
   setUp(() {
@@ -129,7 +129,7 @@ void main() {
   Future<ProviderContainer> pumpSettingsPage(
     WidgetTester tester,
     Widget page, {
-    required AudioSettings initial,
+    required VoiceMediaSettings initial,
   }) async {
     tester.view.physicalSize = const Size(900, 1600);
     tester.view.devicePixelRatio = 1.0;
@@ -139,7 +139,7 @@ void main() {
     final container = ProviderContainer(
       overrides: [
         voiceControllerProvider.overrideWithValue(controller),
-        audioSettingsProvider.overrideWith(
+        voiceMediaSettingsProvider.overrideWith(
           () => _FixedSettingsNotifier(initial),
         ),
         voiceCameraUiSupportedProvider.overrideWithValue(true),
@@ -164,14 +164,14 @@ void main() {
 
   Future<ProviderContainer> pumpCameraSettings(
     WidgetTester tester, {
-    required AudioSettings initial,
+    required VoiceMediaSettings initial,
   }) =>
       pumpSettingsPage(tester, const CameraSettingsPage(), initial: initial);
 
   Future<ProviderContainer> pumpCall(
     WidgetTester tester, {
     required VoiceCallState callState,
-    required AudioSettings settings,
+    required VoiceMediaSettings settings,
     bool cameraUiSupported = true,
   }) async {
     tester.view.physicalSize = const Size(1200, 900);
@@ -188,7 +188,7 @@ void main() {
         roomVoiceParticipantsProvider(
           roomId,
         ).overrideWith((ref) => Stream.value(callState.participants)),
-        audioSettingsProvider.overrideWith(
+        voiceMediaSettingsProvider.overrideWith(
           () => _FixedSettingsNotifier(settings),
         ),
         voiceCameraUiSupportedProvider.overrideWithValue(cameraUiSupported),
@@ -223,7 +223,7 @@ void main() {
     testWidgets('カメラセクションが表示され、トグルで設定が変わる', (tester) async {
       final container = await pumpCameraSettings(
         tester,
-        initial: const AudioSettings(),
+        initial: const VoiceMediaSettings(),
       );
 
       final backToggle = find.byKey(
@@ -244,12 +244,12 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        container.read(audioSettingsProvider).value?.backCameraEnabled,
+        container.read(voiceMediaSettingsProvider).value?.backCameraEnabled,
         isFalse,
       );
       // フロントのみ有効になったため、初期向きはフロントへフォールバックする。
       expect(
-        container.read(audioSettingsProvider).value?.defaultCameraFacing,
+        container.read(voiceMediaSettingsProvider).value?.defaultCameraFacing,
         VoiceCameraFacing.front,
       );
       verify(() => controller.updateSettings(any())).called(greaterThan(0));
@@ -258,7 +258,7 @@ void main() {
     testWidgets('無効にしたカメラは初期カメラ向きで選べない', (tester) async {
       final container = await pumpCameraSettings(
         tester,
-        initial: const AudioSettings(frontCameraEnabled: false),
+        initial: const VoiceMediaSettings(frontCameraEnabled: false),
       );
 
       final facingSwitch = find.byKey(
@@ -281,7 +281,7 @@ void main() {
       await tester.tap(frontSeg);
       await tester.pumpAndSettle();
       expect(
-        container.read(audioSettingsProvider).value?.defaultCameraFacing,
+        container.read(voiceMediaSettingsProvider).value?.defaultCameraFacing,
         VoiceCameraFacing.back,
       );
 
@@ -289,7 +289,7 @@ void main() {
       verifyNever(
         () => controller.updateSettings(
           any(
-            that: isA<AudioSettings>().having(
+            that: isA<VoiceMediaSettings>().having(
               (s) => s.defaultCameraFacing,
               'defaultCameraFacing',
               VoiceCameraFacing.front,
@@ -302,7 +302,7 @@ void main() {
     testWidgets('両方無効のときは警告を表示し、向きを選べない', (tester) async {
       final container = await pumpCameraSettings(
         tester,
-        initial: const AudioSettings(
+        initial: const VoiceMediaSettings(
           backCameraEnabled: false,
           frontCameraEnabled: false,
         ),
@@ -326,7 +326,7 @@ void main() {
       await tester.pumpAndSettle();
       // タップしても変更されない（初期値のまま）。
       expect(
-        container.read(audioSettingsProvider).value?.backCameraEnabled,
+        container.read(voiceMediaSettingsProvider).value?.backCameraEnabled,
         isFalse,
       );
     });
@@ -336,7 +336,7 @@ void main() {
       await pumpSettingsPage(
         tester,
         const VoiceSettingsPage(),
-        initial: const AudioSettings(),
+        initial: const VoiceMediaSettings(),
       );
 
       expect(
@@ -360,7 +360,7 @@ void main() {
       await pumpCall(
         tester,
         callState: joinedState(),
-        settings: const AudioSettings(),
+        settings: const VoiceMediaSettings(),
       );
 
       final button = cameraButton(tester);
@@ -380,7 +380,7 @@ void main() {
           cameraEnabled: true,
           status: VoiceConnectionStatus.reconnecting,
         ),
-        settings: const AudioSettings(),
+        settings: const VoiceMediaSettings(),
       );
 
       final button = cameraButton(tester);
@@ -396,7 +396,7 @@ void main() {
       await pumpCall(
         tester,
         callState: joinedState(),
-        settings: const AudioSettings(),
+        settings: const VoiceMediaSettings(),
         cameraUiSupported: false,
       );
 
@@ -410,7 +410,7 @@ void main() {
       await pumpCall(
         tester,
         callState: joinedState(),
-        settings: const AudioSettings(
+        settings: const VoiceMediaSettings(
           backCameraEnabled: false,
           frontCameraEnabled: false,
         ),
@@ -439,7 +439,7 @@ void main() {
       await pumpCall(
         tester,
         callState: joinedState(cameraEnabled: true),
-        settings: const AudioSettings(),
+        settings: const VoiceMediaSettings(),
       );
 
       final button = cameraButton(tester);
@@ -453,7 +453,7 @@ void main() {
       await pumpCall(
         tester,
         callState: joinedState(cameraBusy: true),
-        settings: const AudioSettings(),
+        settings: const VoiceMediaSettings(),
       );
 
       final button = cameraButton(tester);
@@ -464,7 +464,7 @@ void main() {
       await pumpCall(
         tester,
         callState: joinedState(),
-        settings: const AudioSettings(),
+        settings: const VoiceMediaSettings(),
       );
       when(
         () => controller.setCameraEnabled(any()),
@@ -493,7 +493,7 @@ void main() {
           streams: [localCamera()],
           watched: {localStreamId},
         ),
-        settings: const AudioSettings(frontCameraEnabled: false),
+        settings: const VoiceMediaSettings(frontCameraEnabled: false),
       );
 
       expect(
@@ -511,7 +511,7 @@ void main() {
           streams: [localCamera()],
           watched: {localStreamId},
         ),
-        settings: const AudioSettings(),
+        settings: const VoiceMediaSettings(),
       );
 
       expect(
@@ -528,7 +528,7 @@ void main() {
           streams: [localCamera()],
           watched: {localStreamId},
         ),
-        settings: const AudioSettings(),
+        settings: const VoiceMediaSettings(),
       );
 
       final switchButton = find.byKey(
@@ -571,7 +571,7 @@ void main() {
           streams: [localCamera()],
           watched: {localStreamId},
         ),
-        settings: const AudioSettings(),
+        settings: const VoiceMediaSettings(),
       );
       when(
         () => controller.switchCamera(),
@@ -597,7 +597,7 @@ void main() {
           streams: [localCamera()],
           watched: {localStreamId},
         ),
-        settings: const AudioSettings(),
+        settings: const VoiceMediaSettings(),
       );
 
       expect(

@@ -8,9 +8,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:matrix_voice/features/settings/settings_page.dart';
-import 'package:matrix_voice/features/voice/audio_settings.dart';
 import 'package:matrix_voice/features/voice/ui/voice_settings_page.dart';
 import 'package:matrix_voice/features/voice/voice_controller.dart';
+import 'package:matrix_voice/features/voice/voice_media_settings.dart';
 import 'package:matrix_voice/features/voice/voice_providers.dart';
 import 'package:matrix_voice/l10n/generated/app_localizations.dart';
 import 'package:mocktail/mocktail.dart';
@@ -18,7 +18,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 class _MockVoiceController extends Mock implements VoiceController {}
 
-class _FakeAudioSettings extends Fake implements AudioSettings {}
+class _FakeVoiceMediaSettings extends Fake implements VoiceMediaSettings {}
 
 /// システムナビゲーションバーの下端 inset（論理ピクセル）。
 const _bottomInset = 48.0;
@@ -33,7 +33,7 @@ final _logicalSize = _physicalSize / _devicePixelRatio;
 
 void main() {
   setUpAll(() {
-    registerFallbackValue(_FakeAudioSettings());
+    registerFallbackValue(_FakeVoiceMediaSettings());
   });
 
   late _MockVoiceController mockController;

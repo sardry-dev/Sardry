@@ -8,7 +8,7 @@ import '../../core/logging.dart';
 
 /// ユーザー単位のノイズ除去オーバーライド（`userId -> bool`）を shared_preferences に保存する。
 ///
-/// マップに存在しないユーザーには [AudioSettings.defaultRemoteNoiseSuppression] が使われる。
+/// マップに存在しないユーザーには [VoiceMediaSettings.defaultRemoteNoiseSuppression] が使われる。
 /// 読み書きに失敗しても例外は投げない（通話や UI を止めないためログだけ残す）。
 class ParticipantNoiseSuppressionStore {
   const ParticipantNoiseSuppressionStore();

@@ -12,9 +12,9 @@ import 'package:matrix/matrix.dart';
 
 import '../../app/l10n.dart';
 import '../../core/client_manager.dart';
-import 'audio_settings.dart';
 import 'ptt_service.dart';
 import 'voice_controller.dart';
+import 'voice_media_settings.dart';
 import 'voice_models.dart';
 
 /// アプリ全体で 1 つの VoiceController。
@@ -79,21 +79,21 @@ final roomVoiceParticipantsProvider =
 });
 
 /// 音声設定（保存済みの値を読み込み、変更すると保存して VoiceController に反映する）。
-class AudioSettingsNotifier extends AsyncNotifier<AudioSettings> {
-  final _store = AudioSettingsStore();
+class VoiceMediaSettingsNotifier extends AsyncNotifier<VoiceMediaSettings> {
+  final _store = VoiceMediaSettingsStore();
 
   @override
-  Future<AudioSettings> build() async {
+  Future<VoiceMediaSettings> build() async {
     final s = await _store.load();
     await ref.read(voiceControllerProvider).updateSettings(s);
     return s;
   }
 
   Future<void> change(
-    AudioSettings Function(AudioSettings) change, {
+    VoiceMediaSettings Function(VoiceMediaSettings) change, {
     bool persist = true,
   }) async {
-    final next = change(state.value ?? const AudioSettings());
+    final next = change(state.value ?? const VoiceMediaSettings());
     state = AsyncData(next);
     if (persist) {
       await _store.save(next);
@@ -102,8 +102,8 @@ class AudioSettingsNotifier extends AsyncNotifier<AudioSettings> {
   }
 }
 
-final audioSettingsProvider =
-    AsyncNotifierProvider<AudioSettingsNotifier, AudioSettings>(AudioSettingsNotifier.new);
+final voiceMediaSettingsProvider =
+    AsyncNotifierProvider<VoiceMediaSettingsNotifier, VoiceMediaSettings>(VoiceMediaSettingsNotifier.new);
 
 /// PTT のキー割り当て。音声設定が変わるたびに登録し直す。
 /// アプリのルートで watch しておく（voiceRuntimeProvider）。
@@ -117,7 +117,7 @@ final pttServiceProvider = Provider<PttService>((ref) {
 final voiceRuntimeProvider = Provider<void>((ref) {
   final voice = ref.watch(voiceControllerProvider);
   final service = ref.watch(pttServiceProvider);
-  final settings = ref.watch(audioSettingsProvider).value;
+  final settings = ref.watch(voiceMediaSettingsProvider).value;
   if (settings == null) return;
   if (voice.settings != settings) {
     unawaited(voice.updateSettings(settings));
