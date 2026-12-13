@@ -33,6 +33,18 @@ void main() {
       expect(emojiOnlyCount(' 🎉\n'), 1);
     });
 
+    test('テキスト用の記号は絵文字ではない', () {
+      for (final s in ['★', '☆', '♪', '♫', '※', '→', '○', '■']) {
+        expect(emojiOnlyCount(s), isNull, reason: s);
+      }
+    });
+
+    test('絵文字としても使う記号は異体字セレクタの有無によらず 1 個', () {
+      for (final s in ['©', '©️', '™', '™️', '❤', '❤️', '#️⃣']) {
+        expect(emojiOnlyCount(s), 1, reason: s);
+      }
+    });
+
     test('文字が混ざっていれば null', () {
       expect(emojiOnlyCount('あ😀'), isNull);
       expect(emojiOnlyCount('ok 👍'), isNull);

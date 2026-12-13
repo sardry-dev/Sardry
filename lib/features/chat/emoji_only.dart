@@ -11,12 +11,15 @@ const kJumboEmojiMax = 3;
 
 /// 絵文字を表す書記素クラスタか。
 ///
-/// 絵文字の基底文字（Extended_Pictographic）、既定で絵文字表示の文字（Emoji_Presentation、
-/// 国旗の地域指示子を含む）、キーキャップ（1️⃣ など）を含むクラスタを絵文字とみなす。
+/// 絵文字の基底文字（Extended_Pictographic のうち Emoji プロパティを持つもの）、既定で
+/// 絵文字表示の文字（Emoji_Presentation、国旗の地域指示子を含む）、キーキャップ（1️⃣ など）を
+/// 含むクラスタを絵文字とみなす。Extended_Pictographic は将来の絵文字用の予約も含む広い集合なので、
+/// Emoji との積集合にして、絵文字ではないテキスト用の記号を拾わないようにする。
+/// （\p{Emoji} 単体だと数字・#・* も入るため、Extended_Pictographic で絞る。）
 final _emojiCluster = RegExp(
   // valid_regexps は `unicode: true` の \p{…} を解釈できず誤検知する（実行時は正しく動く）。
   // ignore: valid_regexps
-  r'\p{Extended_Pictographic}|\p{Emoji_Presentation}|⃣',
+  r'(?=\p{Extended_Pictographic})\p{Emoji}|\p{Emoji_Presentation}|\u{20E3}',
   unicode: true,
 );
 
