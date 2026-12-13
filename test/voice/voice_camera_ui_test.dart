@@ -341,6 +341,25 @@ void main() {
       verify(() => controller.setCameraEnabled(true)).called(1);
     });
 
+    testWidgets('再接続中でも配信中ならカメラを OFF にできる', (tester) async {
+      await pumpCall(
+        tester,
+        callState: joinedState(
+          cameraEnabled: true,
+          status: VoiceConnectionStatus.reconnecting,
+        ),
+        settings: const AudioSettings(),
+      );
+
+      final button = cameraButton(tester);
+      expect(button.onPressed, isNotNull);
+
+      await tester.tap(find.byKey(const Key('voiceChannelView.cameraButton')));
+      await tester.pump();
+
+      verify(() => controller.setCameraEnabled(false)).called(1);
+    });
+
     testWidgets('非対応プラットフォームではカメラボタンを出さない', (tester) async {
       await pumpCall(
         tester,

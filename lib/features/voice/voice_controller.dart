@@ -1714,7 +1714,7 @@ class VoiceController {
           source: VoiceVideoSource.camera,
           isLocal: true,
           cameraFacing: _cameraFacing,
-          trackId: _cameraPublication?.sid,
+          trackId: _resolveCameraPublication(localCamera)?.sid,
           hasAudio: false,
         ),
       );
@@ -2580,12 +2580,15 @@ class VoiceController {
   /// テスト用: 接続済み扱いの LiveKit ルームを差し込む。
   ///
   /// 本番経路からは呼ばない。`_connect` を通さずにカメラ制御だけを検証するためのシーム。
+  /// [matrixRoom] を渡すと参加者一覧・映像配信一覧まで構築される。
   @visibleForTesting
   void debugAttachLkRoomForCameraTest(
     lk.Room room, {
     VoiceConnectionStatus status = VoiceConnectionStatus.connected,
+    Room? matrixRoom,
   }) {
     _lkRoom = room;
+    _room = matrixRoom;
     _emit(_state.copyWith(status: status, roomId: '!camera-test:example.org'));
   }
 
@@ -2745,7 +2748,9 @@ class VoiceController {
   Future<void> _stopLocalCamera() async {
     // 先にフィールドを空にし、停止待ちの間に再開始・参照されないようにする。
     final track = _cameraTrack;
-    final publication = _cameraPublication;
+    final publication = track == null
+        ? _cameraPublication
+        : _resolveCameraPublication(track);
     _cameraTrack = null;
     _cameraPublication = null;
     final local = _lkRoom?.localParticipant;
@@ -2764,6 +2769,23 @@ class VoiceController {
     }
     _cameraStopRequested = false;
     _rebuildParticipants();
+  }
+
+  /// [track] に対応する現在のローカル publication を解決する。
+  ///
+  /// full reconnect では LiveKit の `rePublishAllTracks()` が publication を
+  /// 作り直して sid が変わる。フィールドに保持した古い sid ではなく、
+  /// LiveKit 側が現在持っている publication を優先して unpublish する。
+  lk.LocalTrackPublication<lk.LocalVideoTrack>? _resolveCameraPublication(
+    lk.LocalVideoTrack track,
+  ) {
+    final local = _lkRoom?.localParticipant;
+    if (local != null) {
+      for (final pub in local.videoTrackPublications) {
+        if (identical(pub.track, track)) return pub;
+      }
+    }
+    return _cameraPublication;
   }
 
   Future<void> _switchLocalCamera(VoiceCameraFacing next) async {

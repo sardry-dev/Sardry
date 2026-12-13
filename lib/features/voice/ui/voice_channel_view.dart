@@ -150,6 +150,21 @@ class VoiceChannelView extends ConsumerWidget {
   }
 }
 
+/// ローカルカメラの向きを切り替えられる状態か。
+///
+/// 再接続中（コントローラ側が no-op になる）や切替処理中、片方のカメラが
+/// 無効なときは切替ボタンを出さない。
+bool _canSwitchLocalCamera(
+  VoiceVideoStream stream,
+  VoiceConnectionStatus status,
+  AudioSettings settings,
+  bool busy,
+) =>
+    stream.isLocal &&
+    status == VoiceConnectionStatus.connected &&
+    settings.canSwitchCamera &&
+    !busy;
+
 /// カメラ切替の確認ダイアログを出し、了承されたときだけ実際に切り替える。
 ///
 /// 誤操作で配信映像が切り替わらないよう、現在の向きと切替先を本文で明示する。
@@ -306,11 +321,12 @@ class _StreamSelectorLayout extends ConsumerWidget {
                 final s = streams[i];
                 final watched = watchedStreamIds.contains(s.streamId);
                 final isLocal = s.isLocal;
-                final canSwitch =
-                    isLocal &&
-                    status == VoiceConnectionStatus.connected &&
-                    settings.canSwitchCamera &&
-                    !cameraBusy;
+                final canSwitch = _canSwitchLocalCamera(
+                  s,
+                  status,
+                  settings,
+                  cameraBusy,
+                );
                 return SizedBox(
                   width: tileWidth,
                   child: VideoStreamTile(
@@ -631,11 +647,12 @@ class _FocusedStreamLayoutState extends ConsumerState<_FocusedStreamLayout> {
                           ),
                           const SizedBox(width: 8),
                         ],
-                        if (focused.isLocal &&
-                            widget.status ==
-                                VoiceConnectionStatus.connected &&
-                            widget.settings.canSwitchCamera &&
-                            !widget.cameraBusy) ...[
+                        if (_canSwitchLocalCamera(
+                          focused,
+                          widget.status,
+                          widget.settings,
+                          widget.cameraBusy,
+                        )) ...[
                           StreamCameraSwitchButton(
                             key: const Key(
                               'voiceChannelView.switchCameraButton',
@@ -735,11 +752,12 @@ class _FocusedStreamLayoutState extends ConsumerState<_FocusedStreamLayout> {
                 final s = widget.otherStreams[index];
                 final watched = widget.watchedStreamIds.contains(s.streamId);
                 final isLocal = s.isLocal;
-                final canSwitch =
-                    isLocal &&
-                    widget.status == VoiceConnectionStatus.connected &&
-                    widget.settings.canSwitchCamera &&
-                    !widget.cameraBusy;
+                final canSwitch = _canSwitchLocalCamera(
+                  s,
+                  widget.status,
+                  widget.settings,
+                  widget.cameraBusy,
+                );
                 return SizedBox(
                   width: smallStreamWidth,
                   child: VideoStreamTile(
@@ -966,7 +984,8 @@ class _ControlsState extends ConsumerState<_Controls> {
     final cameraDisabled =
         cameraUnavailable ||
         call.cameraBusy ||
-        call.status != VoiceConnectionStatus.connected;
+        (!call.cameraEnabled &&
+            call.status != VoiceConnectionStatus.connected);
     final cameraTooltip = cameraUnavailable
         ? context.l10n.voiceCameraDisabledTooltip
         : call.cameraEnabled
