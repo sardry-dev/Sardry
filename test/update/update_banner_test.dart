@@ -14,12 +14,12 @@ import 'package:matrix_voice/features/update/update_checker.dart';
 import 'package:matrix_voice/features/update/update_providers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-const _current = BuildInfo(runNumber: 100, commitSha: 'aaaaaaa', repository: 'o/r');
+const _current = BuildInfo(buildNumber: 100, commitSha: 'aaaaaaa', repository: 'o/r');
 
 final _remote = RemoteBuild(
-  runNumber: 120,
+  buildNumber: 120,
   commitSha: 'bbbbbbbcccc',
-  pageUrl: Uri.parse('https://github.com/o/r/actions/runs/1'),
+  pageUrl: Uri.parse('https://github.com/o/r/releases/tag/nightly'),
   title: '新しい機能',
 );
 
@@ -45,19 +45,19 @@ void main() {
     );
     await tester.runAsync(() => container.read(updateSettingsProvider.future));
     await tester.pump();
-    expect(find.textContaining('新しいビルドがあります'), findsNothing);
+    expect(find.textContaining('新しい Nightly ビルドがあります'), findsNothing);
     expect(find.text('本体'), findsOneWidget);
 
     // 確認の結果を直接入れる。
     container.read(updateCheckProvider.notifier).state = UpdateStatus(latest: _remote);
     await tester.pump();
-    expect(find.textContaining('新しいビルドがあります: #120'), findsOneWidget);
+    expect(find.textContaining('新しい Nightly ビルドがあります: 120'), findsOneWidget);
     expect(find.text('本体'), findsOneWidget);
 
     await tester.tap(find.byTooltip('このビルドの通知を閉じる'));
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
     await tester.pump();
-    expect(find.textContaining('新しいビルドがあります'), findsNothing);
+    expect(find.textContaining('新しい Nightly ビルドがあります'), findsNothing);
   });
 
   test('起動してしばらくしたら確かめ、そのあとも一定間隔で確かめる', () {
@@ -70,7 +70,7 @@ void main() {
           updateHttpClientProvider.overrideWithValue(
             MockClient((_) async {
               calls++;
-              return http.Response(jsonEncode({'workflow_runs': <Object>[]}), 200);
+              return http.Response(jsonEncode({'build': 1, 'commit': 'x'}), 200);
             }),
           ),
         ],

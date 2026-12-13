@@ -1,9 +1,11 @@
-// GitHub Actions に、いま動いているものより新しいビルドがあるかを確かめる。
+// Releases の `nightly` に、いま動いているものより新しいビルドがあるかを確かめる。
 //
-// まだ Releases は出していないので、main への push で成功した build.yaml の実行を見る。
-// ビルドの成果物は実行ページ（html_url）の Artifacts からダウンロードできる。
+// main に push されるたびに CI（.github/workflows/build.yaml の publish-nightly）が
+// プレリリース `nightly` を差し替え、成果物と一緒に nightly.json を置く。
 //
-// GitHub API は認証なしで呼ぶ（公開リポジトリ。IP ごとに 1 時間 60 回まで）。
+//   {"build": 1234, "commit": "<sha>", "title": "<コミットの 1 行目>", "created_at": "..."}
+//
+// nightly.json はリリースの添付ファイルとして取るので、GitHub API の利用制限は受けない。
 
 import 'dart:convert';
 
@@ -12,53 +14,61 @@ import 'package:meta/meta.dart';
 
 import 'build_info.dart';
 
-/// 見に行くワークフローのファイル名。
-const kBuildWorkflowFile = 'build.yaml';
+/// Nightly のリリースのタグ。
+const kNightlyTag = 'nightly';
 
-/// 新しいビルドを探すブランチ。
-const kBuildBranch = 'main';
+/// Nightly の情報を書いた添付ファイル。
+const kNightlyManifest = 'nightly.json';
 
-/// Actions で成功したビルド 1 件。
+/// Nightly のリリースのページ（ダウンロード先）。
+Uri nightlyReleasePage(String repository) =>
+    Uri.https('github.com', '/$repository/releases/tag/$kNightlyTag');
+
+/// nightly.json の URL。
+Uri nightlyManifestUrl(String repository) => Uri.https(
+  'github.com',
+  '/$repository/releases/download/$kNightlyTag/$kNightlyManifest',
+);
+
+/// Nightly のビルド 1 件。
 @immutable
 class RemoteBuild {
   const RemoteBuild({
-    required this.runNumber,
+    required this.buildNumber,
     required this.commitSha,
     required this.pageUrl,
     this.title,
     this.createdAt,
   });
 
-  final int runNumber;
+  /// ビルド番号（main のコミット数）。
+  final int buildNumber;
   final String commitSha;
 
-  /// 実行ページ（成果物のダウンロード先）。
+  /// リリースのページ（成果物のダウンロード先）。
   final Uri pageUrl;
 
-  /// コミットメッセージの 1 行目（display_title）。
+  /// コミットメッセージの 1 行目。
   final String? title;
   final DateTime? createdAt;
 
   String get shortSha =>
       commitSha.length < 7 ? commitSha : commitSha.substring(0, 7);
 
-  /// GitHub API の workflow run（1 件）から作る。必要な値が欠けていれば null。
-  static RemoteBuild? fromRunJson(Map<String, Object?> run) {
-    final number = run['run_number'];
-    final sha = run['head_sha'];
-    final url = run['html_url'];
-    if (number is! int || sha is! String || url is! String) return null;
-    final page = Uri.tryParse(url);
-    // 開くのは GitHub のページだけにする。
-    if (page == null || page.scheme != 'https' || page.host != 'github.com') {
-      return null;
-    }
-    final title = run['display_title'];
-    final created = run['created_at'];
+  /// nightly.json から作る。必要な値が欠けていれば null。
+  static RemoteBuild? fromManifest(
+    Map<String, Object?> json, {
+    required String repository,
+  }) {
+    final number = json['build'];
+    final sha = json['commit'];
+    if (number is! int || sha is! String || sha.isEmpty) return null;
+    final title = json['title'];
+    final created = json['created_at'];
     return RemoteBuild(
-      runNumber: number,
+      buildNumber: number,
       commitSha: sha,
-      pageUrl: page,
+      pageUrl: nightlyReleasePage(repository),
       title: title is String && title.isNotEmpty ? title.split('\n').first : null,
       createdAt: created is String ? DateTime.tryParse(created) : null,
     );
@@ -67,21 +77,21 @@ class RemoteBuild {
   @override
   bool operator ==(Object other) =>
       other is RemoteBuild &&
-      other.runNumber == runNumber &&
+      other.buildNumber == buildNumber &&
       other.commitSha == commitSha &&
       other.pageUrl == pageUrl;
 
   @override
-  int get hashCode => Object.hash(runNumber, commitSha, pageUrl);
+  int get hashCode => Object.hash(buildNumber, commitSha, pageUrl);
 }
 
 /// [latest] が [current] より新しいビルドか。
 ///
-/// 実行番号はワークフローごとに増えていく。同じコミットのビルドし直しは新しいとみなさない。
+/// ビルド番号は main のコミット数なので増えていく。同じコミットなら新しくない。
 bool isNewerBuild(BuildInfo current, RemoteBuild latest) {
-  final run = current.runNumber;
-  if (run == null) return false;
-  if (latest.runNumber <= run) return false;
+  final number = current.buildNumber;
+  if (number == null) return false;
+  if (latest.buildNumber <= number) return false;
   return latest.commitSha != current.commitSha;
 }
 
@@ -94,32 +104,23 @@ class UpdateCheckException implements Exception {
   String toString() => message;
 }
 
-/// main の最新の成功したビルドを取る。1 件も無ければ null。
-Future<RemoteBuild?> fetchLatestBuild(
+/// Nightly の最新のビルドを取る。まだ Nightly が無ければ null。
+Future<RemoteBuild?> fetchLatestNightly(
   http.Client client,
   String repository, {
   Duration timeout = const Duration(seconds: 15),
 }) async {
-  final uri = Uri.https(
-    'api.github.com',
-    '/repos/$repository/actions/workflows/$kBuildWorkflowFile/runs',
-    {
-      'branch': kBuildBranch,
-      'event': 'push',
-      'status': 'success',
-      'per_page': '1',
-    },
-  );
   final res = await client
       .get(
-        uri,
+        nightlyManifestUrl(repository),
         headers: const {
-          'Accept': 'application/vnd.github+json',
-          'X-GitHub-Api-Version': '2022-11-28',
+          'Accept': 'application/json, application/octet-stream',
           'User-Agent': 'MatrixVoice-UpdateCheck',
         },
       )
       .timeout(timeout);
+  // Nightly をまだ出していない（差し替えの途中も一瞬無くなる）。
+  if (res.statusCode == 404) return null;
   if (res.statusCode == 403 || res.statusCode == 429) {
     throw const UpdateCheckException('GitHub の利用制限に達しました。しばらくしてから確かめてください');
   }
@@ -130,15 +131,13 @@ Future<RemoteBuild?> fetchLatestBuild(
   try {
     body = jsonDecode(utf8.decode(res.bodyBytes));
   } on FormatException {
-    throw const UpdateCheckException('GitHub の応答を読めません');
+    throw const UpdateCheckException('Nightly の情報を読めません');
   }
-  if (body is! Map) throw const UpdateCheckException('GitHub の応答を読めません');
-  final runs = body['workflow_runs'];
-  if (runs is! List) throw const UpdateCheckException('GitHub の応答を読めません');
-  for (final r in runs) {
-    if (r is! Map) continue;
-    final build = RemoteBuild.fromRunJson(r.cast<String, Object?>());
-    if (build != null) return build;
-  }
-  return null;
+  if (body is! Map) throw const UpdateCheckException('Nightly の情報を読めません');
+  final build = RemoteBuild.fromManifest(
+    body.cast<String, Object?>(),
+    repository: repository,
+  );
+  if (build == null) throw const UpdateCheckException('Nightly の情報を読めません');
+  return build;
 }

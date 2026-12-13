@@ -20,27 +20,27 @@ const kUpdateCheckInterval = Duration(hours: 6);
 
 @immutable
 class UpdateSettings {
-  const UpdateSettings({this.enabled = true, this.dismissedRun});
+  const UpdateSettings({this.enabled = true, this.dismissedBuild});
 
   factory UpdateSettings.fromJson(Map<String, Object?> j) => UpdateSettings(
         enabled: j['enabled'] is bool ? j['enabled']! as bool : true,
-        dismissedRun: j['dismissedRun'] is int ? j['dismissedRun'] as int : null,
+        dismissedBuild: j['dismissedBuild'] is int ? j['dismissedBuild'] as int : null,
       );
 
   /// 新しいビルドを確かめるか。
   final bool enabled;
 
-  /// 通知を閉じたビルドの実行番号。これ以下のビルドでは通知しない。
-  final int? dismissedRun;
+  /// 通知を閉じたビルドの番号。これ以下のビルドでは通知しない。
+  final int? dismissedBuild;
 
-  UpdateSettings copyWith({bool? enabled, int? dismissedRun}) => UpdateSettings(
+  UpdateSettings copyWith({bool? enabled, int? dismissedBuild}) => UpdateSettings(
         enabled: enabled ?? this.enabled,
-        dismissedRun: dismissedRun ?? this.dismissedRun,
+        dismissedBuild: dismissedBuild ?? this.dismissedBuild,
       );
 
   Map<String, Object?> toJson() => {
         'enabled': enabled,
-        'dismissedRun': ?dismissedRun,
+        'dismissedBuild': ?dismissedBuild,
       };
 }
 
@@ -77,10 +77,10 @@ class UpdateSettingsNotifier extends AsyncNotifier<UpdateSettings> {
   }
 
   /// このビルドの通知を閉じる（もっと新しいビルドが出たらまた通知する）。
-  Future<void> dismiss(int runNumber) => change((s) => s.copyWith(
-        dismissedRun: s.dismissedRun == null || s.dismissedRun! < runNumber
-            ? runNumber
-            : s.dismissedRun,
+  Future<void> dismiss(int buildNumber) => change((s) => s.copyWith(
+        dismissedBuild: s.dismissedBuild == null || s.dismissedBuild! < buildNumber
+            ? buildNumber
+            : s.dismissedBuild,
       ));
 }
 
@@ -109,7 +109,7 @@ class UpdateStatus {
     this.checking = false,
   });
 
-  /// 最後に確かめたときの main の最新ビルド。
+  /// 最後に確かめたときの Nightly の最新ビルド。
   final RemoteBuild? latest;
   final DateTime? checkedAt;
 
@@ -132,7 +132,7 @@ class UpdateStatus {
       );
 }
 
-/// 起動後と一定間隔で GitHub Actions を見に行く。
+/// 起動後と一定間隔で Releases の Nightly を見に行く。
 ///
 /// CI のビルドでないとき（手元のビルド）と、設定で切っているときは何もしない。
 class UpdateCheckNotifier extends Notifier<UpdateStatus> {
@@ -172,7 +172,7 @@ class UpdateCheckNotifier extends Notifier<UpdateStatus> {
     final client = ref.read(updateHttpClientProvider);
     state = state.copyWith(checking: true);
     try {
-      final latest = await fetchLatestBuild(client, repo);
+      final latest = await fetchLatestNightly(client, repo);
       if (!ref.mounted) return;
       state = UpdateStatus(
         latest: latest ?? state.latest,
@@ -180,7 +180,7 @@ class UpdateCheckNotifier extends Notifier<UpdateStatus> {
       );
       if (latest != null && isNewerBuild(info, latest)) {
         log('update').info(
-          '新しいビルドがあります: #${latest.runNumber}（${latest.shortSha}）',
+          '新しい Nightly ビルドがあります: ${latest.buildNumber}（${latest.shortSha}）',
         );
       }
     } catch (e) {
@@ -207,7 +207,7 @@ final availableUpdateProvider = Provider<RemoteBuild?>((ref) {
   final latest = ref.watch(updateCheckProvider.select((s) => s.latest));
   if (latest == null) return null;
   if (!isNewerBuild(ref.watch(buildInfoProvider), latest)) return null;
-  final dismissed = settings.dismissedRun;
-  if (dismissed != null && latest.runNumber <= dismissed) return null;
+  final dismissed = settings.dismissedBuild;
+  if (dismissed != null && latest.buildNumber <= dismissed) return null;
   return latest;
 });

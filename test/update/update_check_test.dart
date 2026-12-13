@@ -1,4 +1,4 @@
-// 新しいビルドの確認（GitHub Actions の main のビルド）。
+// 新しいビルドの確認（Releases の nightly の nightly.json）。
 
 import 'dart:convert';
 
@@ -12,113 +12,107 @@ import 'package:matrix_voice/features/update/update_providers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const _repo = 'shiroha-a/niboshi';
-const _current = BuildInfo(runNumber: 100, commitSha: 'aaaaaaa1111', repository: _repo);
+const _current = BuildInfo(buildNumber: 100, commitSha: 'aaaaaaa1111', repository: _repo);
 
-Map<String, Object?> _run({
-  int number = 120,
-  String sha = 'bbbbbbb2222',
-  String url = 'https://github.com/shiroha-a/niboshi/actions/runs/999',
-  String title = '新機能\n\n本文',
+Map<String, Object?> _manifest({
+  int build = 120,
+  String commit = 'bbbbbbb2222',
+  String title = '新機能 (#80)',
 }) => {
-  'run_number': number,
-  'head_sha': sha,
-  'html_url': url,
-  'display_title': title,
+  'build': build,
+  'commit': commit,
+  'title': title,
   'created_at': '2026-12-13T08:00:00Z',
 };
 
-http.Response _ok(List<Map<String, Object?>> runs) => http.Response.bytes(
-  utf8.encode(jsonEncode({'total_count': runs.length, 'workflow_runs': runs})),
+http.Response _ok(Map<String, Object?> manifest) => http.Response.bytes(
+  utf8.encode(jsonEncode(manifest)),
   200,
-  headers: {'content-type': 'application/json'},
+  headers: {'content-type': 'application/octet-stream'},
 );
+
+RemoteBuild _remote({int build = 120, String commit = 'bbbbbbb2222'}) =>
+    RemoteBuild.fromManifest(_manifest(build: build, commit: commit), repository: _repo)!;
 
 void main() {
   group('BuildInfo', () {
-    test('実行番号とリポジトリがあれば CI のビルド', () {
+    test('ビルド番号とリポジトリがあれば CI のビルド', () {
       expect(_current.isCiBuild, isTrue);
-      expect(_current.label, 'ビルド #100（aaaaaaa）');
+      expect(_current.label, 'ビルド 100（aaaaaaa）');
       expect(const BuildInfo().isCiBuild, isFalse);
       expect(const BuildInfo().label, '開発ビルド');
-      expect(const BuildInfo(runNumber: 1).isCiBuild, isFalse);
+      expect(const BuildInfo(buildNumber: 1).isCiBuild, isFalse);
     });
   });
 
-  group('RemoteBuild.fromRunJson', () {
-    test('必要な値を取り出し、タイトルは 1 行目だけ', () {
-      final b = RemoteBuild.fromRunJson(_run())!;
-      expect(b.runNumber, 120);
+  group('RemoteBuild.fromManifest', () {
+    test('必要な値を取り出し、ページはリリースの nightly', () {
+      final b = _remote();
+      expect(b.buildNumber, 120);
       expect(b.shortSha, 'bbbbbbb');
-      expect(b.title, '新機能');
-      expect(b.pageUrl.toString(), 'https://github.com/shiroha-a/niboshi/actions/runs/999');
+      expect(b.title, '新機能 (#80)');
+      expect(b.pageUrl.toString(), 'https://github.com/shiroha-a/niboshi/releases/tag/nightly');
       expect(b.createdAt, DateTime.utc(2026, 12, 13, 8));
     });
 
-    test('GitHub 以外のページや欠けた値は使わない', () {
-      expect(RemoteBuild.fromRunJson(_run(url: 'https://evil.example/x')), isNull);
-      expect(RemoteBuild.fromRunJson(_run(url: 'http://github.com/x')), isNull);
-      expect(RemoteBuild.fromRunJson({..._run(), 'run_number': '120'}), isNull);
-      expect(RemoteBuild.fromRunJson({..._run()}..remove('head_sha')), isNull);
+    test('欠けた値・型の違う値は使わない', () {
+      expect(RemoteBuild.fromManifest({..._manifest(), 'build': '120'}, repository: _repo), isNull);
+      expect(RemoteBuild.fromManifest({..._manifest()}..remove('commit'), repository: _repo), isNull);
+      expect(RemoteBuild.fromManifest({..._manifest(), 'commit': ''}, repository: _repo), isNull);
     });
   });
 
   group('isNewerBuild', () {
-    test('実行番号が大きく、コミットが違えば新しい', () {
-      expect(isNewerBuild(_current, RemoteBuild.fromRunJson(_run())!), isTrue);
+    test('ビルド番号が大きく、コミットが違えば新しい', () {
+      expect(isNewerBuild(_current, _remote()), isTrue);
     });
 
-    test('同じか古い実行番号は新しくない', () {
-      expect(isNewerBuild(_current, RemoteBuild.fromRunJson(_run(number: 100))!), isFalse);
-      expect(isNewerBuild(_current, RemoteBuild.fromRunJson(_run(number: 99))!), isFalse);
+    test('同じか古い番号は新しくない', () {
+      expect(isNewerBuild(_current, _remote(build: 100)), isFalse);
+      expect(isNewerBuild(_current, _remote(build: 99)), isFalse);
     });
 
-    test('同じコミットのビルドし直しは新しくない', () {
-      expect(
-        isNewerBuild(_current, RemoteBuild.fromRunJson(_run(sha: 'aaaaaaa1111'))!),
-        isFalse,
-      );
+    test('同じコミットは新しくない', () {
+      expect(isNewerBuild(_current, _remote(commit: 'aaaaaaa1111')), isFalse);
     });
 
     test('開発ビルドには通知しない', () {
-      expect(isNewerBuild(const BuildInfo(), RemoteBuild.fromRunJson(_run())!), isFalse);
+      expect(isNewerBuild(const BuildInfo(), _remote()), isFalse);
     });
   });
 
-  group('fetchLatestBuild', () {
-    test('main への push で成功した build.yaml の実行を 1 件だけ問い合わせる', () async {
+  group('fetchLatestNightly', () {
+    test('リリースの nightly の nightly.json を取る', () async {
       late Uri asked;
       final client = MockClient((req) async {
         asked = req.url;
         expect(req.headers['User-Agent'], 'MatrixVoice-UpdateCheck');
-        return _ok([_run()]);
+        return _ok(_manifest());
       });
-      final b = await fetchLatestBuild(client, _repo);
-      expect(b?.runNumber, 120);
-      expect(asked.host, 'api.github.com');
-      expect(asked.path, '/repos/shiroha-a/niboshi/actions/workflows/build.yaml/runs');
-      expect(asked.queryParameters, {
-        'branch': 'main',
-        'event': 'push',
-        'status': 'success',
-        'per_page': '1',
-      });
+      final b = await fetchLatestNightly(client, _repo);
+      expect(b?.buildNumber, 120);
+      expect(
+        asked.toString(),
+        'https://github.com/shiroha-a/niboshi/releases/download/nightly/nightly.json',
+      );
     });
 
-    test('実行が 1 件も無ければ null', () async {
-      final client = MockClient((_) async => _ok([]));
-      expect(await fetchLatestBuild(client, _repo), isNull);
+    test('Nightly がまだ無ければ（404）null', () async {
+      final client = MockClient((_) async => http.Response('Not Found', 404));
+      expect(await fetchLatestNightly(client, _repo), isNull);
     });
 
-    test('利用制限・エラー・壊れた応答は UpdateCheckException', () async {
+    test('利用制限・エラー・壊れた内容は UpdateCheckException', () async {
       for (final res in [
         http.Response('', 403),
         http.Response('', 500),
         http.Response('not json', 200),
-        http.Response('{"workflow_runs": 1}', 200),
+        http.Response('[]', 200),
+        http.Response('{"build": "x"}', 200),
       ]) {
         final client = MockClient((_) async => res);
         await expectLater(
-          fetchLatestBuild(client, _repo),
+          fetchLatestNightly(client, _repo),
           throwsA(isA<UpdateCheckException>()),
         );
       }
@@ -128,7 +122,7 @@ void main() {
   group('availableUpdateProvider', () {
     late int calls;
     late int status;
-    late List<Map<String, Object?>> runs;
+    late Map<String, Object?> manifest;
 
     ProviderContainer make({BuildInfo info = _current}) => ProviderContainer.test(
       overrides: [
@@ -136,7 +130,7 @@ void main() {
         updateHttpClientProvider.overrideWithValue(
           MockClient((_) async {
             calls++;
-            return status == 200 ? _ok(runs) : http.Response('', status);
+            return status == 200 ? _ok(manifest) : http.Response('', status);
           }),
         ),
       ],
@@ -146,30 +140,30 @@ void main() {
       SharedPreferences.setMockInitialValues({});
       calls = 0;
       status = 200;
-      runs = [_run()];
+      manifest = _manifest();
     });
 
     test('新しいビルドがあれば通知し、閉じたら同じビルドでは通知しない', () async {
       final c = make();
       await c.read(updateSettingsProvider.future);
       await c.read(updateCheckProvider.notifier).check();
-      expect(c.read(availableUpdateProvider)?.runNumber, 120);
+      expect(c.read(availableUpdateProvider)?.buildNumber, 120);
 
       await c.read(updateSettingsProvider.notifier).dismiss(120);
       expect(c.read(availableUpdateProvider), isNull);
 
       // もっと新しいビルドが出たらまた通知する。
-      runs = [_run(number: 121, sha: 'ccccccc3333')];
+      manifest = _manifest(build: 121, commit: 'ccccccc3333');
       await c.read(updateCheckProvider.notifier).check();
-      expect(c.read(availableUpdateProvider)?.runNumber, 121);
+      expect(c.read(availableUpdateProvider)?.buildNumber, 121);
 
       // 閉じたことは保存されている。
       final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getString('update_settings.v1'), contains('"dismissedRun":120'));
+      expect(prefs.getString('update_settings.v1'), contains('"dismissedBuild":120'));
     });
 
     test('最新なら通知しない', () async {
-      runs = [_run(number: 100, sha: 'aaaaaaa1111')];
+      manifest = _manifest(build: 100, commit: 'aaaaaaa1111');
       final c = make();
       await c.read(updateSettingsProvider.future);
       await c.read(updateCheckProvider.notifier).check();
@@ -202,12 +196,22 @@ void main() {
       final s = c.read(updateCheckProvider);
       expect(s.error, contains('HTTP 500'));
       expect(s.checking, isFalse);
-      expect(c.read(availableUpdateProvider)?.runNumber, 120);
+      expect(c.read(availableUpdateProvider)?.buildNumber, 120);
 
       // 次に成功したら理由は消える。
       status = 200;
       await c.read(updateCheckProvider.notifier).check();
       expect(c.read(updateCheckProvider).error, isNull);
+    });
+
+    test('Nightly が一時的に無くても（404）、前に見つけたビルドは消さない', () async {
+      final c = make();
+      await c.read(updateSettingsProvider.future);
+      await c.read(updateCheckProvider.notifier).check();
+      status = 404;
+      await c.read(updateCheckProvider.notifier).check();
+      expect(c.read(updateCheckProvider).error, isNull);
+      expect(c.read(availableUpdateProvider)?.buildNumber, 120);
     });
   });
 }

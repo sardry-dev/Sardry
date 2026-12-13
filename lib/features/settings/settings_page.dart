@@ -487,7 +487,7 @@ class _UpdateCard extends ConsumerWidget {
       if (status.checking) return '確かめています…';
       if (status.error != null) return '確かめられませんでした: ${status.error}';
       if (status.checkedAt == null) return 'まだ確かめていません。';
-      if (newer != null) return '新しいビルドがあります: #${newer.runNumber}（${newer.shortSha}）';
+      if (newer != null) return '新しい Nightly ビルドがあります: ${newer.buildNumber}（${newer.shortSha}）';
       return '最新のビルドです。';
     }
 
@@ -505,7 +505,7 @@ class _UpdateCard extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(info.label, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
-                    Text('GitHub Actions の main の新しいビルドを確かめて知らせます', style: MvText.handle),
+                    Text('GitHub Releases の Nightly ビルドを確かめて、新しければ知らせます', style: MvText.handle),
                   ],
                 ),
               ),

@@ -11,7 +11,7 @@ import '../../app/theme.dart';
 import 'update_checker.dart';
 import 'update_providers.dart';
 
-/// 新しいビルドの実行ページ（成果物のダウンロード先）を開く。
+/// Nightly のリリースのページ（成果物のダウンロード先）を開く。
 Future<void> openBuildPage(RemoteBuild build) =>
     launchUrl(build.pageUrl, mode: LaunchMode.externalApplication);
 
@@ -65,7 +65,7 @@ class UpdateBanner extends ConsumerWidget {
                 child: Text.rich(
                   TextSpan(children: [
                     TextSpan(
-                      text: '新しいビルドがあります: #${update.runNumber}',
+                      text: '新しい Nightly ビルドがあります: ${update.buildNumber}',
                       style: const TextStyle(fontWeight: FontWeight.w700, color: MvColors.textStrong),
                     ),
                     if (title != null && !compact)
@@ -86,7 +86,7 @@ class UpdateBanner extends ConsumerWidget {
                 iconSize: 18,
                 icon: const Icon(Icons.close),
                 onPressed: () => unawaited(
-                  ref.read(updateSettingsProvider.notifier).dismiss(update.runNumber),
+                  ref.read(updateSettingsProvider.notifier).dismiss(update.buildNumber),
                 ),
               ),
             ],
