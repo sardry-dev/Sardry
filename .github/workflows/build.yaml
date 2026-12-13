@@ -48,7 +48,7 @@ jobs:
         with:
           flutter-version-file: .fvmrc
           cache: true
-      - run: flutter build linux --release
+      - run: flutter build linux --release --dart-define=MV_BUILD_RUN=${{ github.run_number }} --dart-define=MV_BUILD_SHA=${{ github.sha }} --dart-define=MV_BUILD_REPO=${{ github.repository }}
       - name: tar.gz を作成
         run: tar -C build/linux/x64/release/bundle -czf matrix-voice-linux-x64.tar.gz .
       - uses: actions/upload-artifact@v4
@@ -100,7 +100,7 @@ jobs:
           chmod 600 "$RUNNER_TEMP/release.keystore"
           echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
       - name: APK をビルド
-        run: flutter build apk --release --split-per-abi
+        run: flutter build apk --release --split-per-abi --dart-define=MV_BUILD_RUN=${{ github.run_number }} --dart-define=MV_BUILD_SHA=${{ github.sha }} --dart-define=MV_BUILD_REPO=${{ github.repository }}
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
@@ -162,7 +162,7 @@ jobs:
         with:
           flutter-version-file: .fvmrc
           cache: true
-      - run: flutter build windows --release
+      - run: flutter build windows --release --dart-define=MV_BUILD_RUN=${{ github.run_number }} --dart-define=MV_BUILD_SHA=${{ github.sha }} --dart-define=MV_BUILD_REPO=${{ github.repository }}
       - name: zip を作成
         shell: pwsh
         run: Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath matrix-voice-windows-x64.zip
