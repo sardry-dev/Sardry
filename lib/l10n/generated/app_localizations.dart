@@ -193,6 +193,12 @@ abstract class AppLocalizations {
   /// **'音声'**
   String get settingsSectionVoice;
 
+  /// No description provided for @settingsSectionCamera.
+  ///
+  /// In ja, this message translates to:
+  /// **'カメラ'**
+  String get settingsSectionCamera;
+
   /// No description provided for @settingsSectionNotifications.
   ///
   /// In ja, this message translates to:
@@ -2452,8 +2458,14 @@ abstract class AppLocalizations {
   /// No description provided for @voiceCameraSettingsTitle.
   ///
   /// In ja, this message translates to:
-  /// **'カメラ'**
+  /// **'カメラ設定'**
   String get voiceCameraSettingsTitle;
+
+  /// No description provided for @voiceCameraSettingsDescription.
+  ///
+  /// In ja, this message translates to:
+  /// **'カメラ配信に使用するカメラと初期の向きを設定します。'**
+  String get voiceCameraSettingsDescription;
 
   /// No description provided for @voiceCameraBackTitle.
   ///

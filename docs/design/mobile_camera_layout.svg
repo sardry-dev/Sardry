@@ -337,10 +337,10 @@
   </g>
 
   <!-- ================================================================== -->
-  <!-- SCREEN 3: VoiceSettingsPage (Android Camera Settings - Default)    -->
+  <!-- SCREEN 3: SettingsPage > Camera Section (Android, Default)       -->
   <!-- ================================================================== -->
   <g transform="translate(796, 108)">
-    <text x="0" y="-12" class="sans t-cap">3. 音声設定画面（既定: 両方有効・初期リア）</text>
+    <text x="0" y="-12" class="sans t-cap">3. アプリ設定の「カメラ」（既定: 両方有効・初期リア）</text>
     <use href="#phone-shell"/>
 
     <!-- AppBar -->
@@ -348,20 +348,17 @@
       <rect x="0" y="0" width="328" height="48" fill="#15161A"/>
       <line x1="0" y1="48" x2="328" y2="48" stroke="#2A2D35" stroke-width="1"/>
       <path d="M 24 24 H 14 M 19 19 L 14 24 L 19 29" fill="none" stroke="#E5E7EB" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-      <text x="42" y="29" class="sans t-hdr">音声設定</text>
+      <text x="42" y="29" class="sans t-hdr">カメラ</text>
     </g>
 
-    <!-- Existing section tail -->
+    <!-- 設定ナビからの遷移 -->
     <g transform="translate(24, 102)">
-      <text x="0" y="10" class="sans t-dim">通話ルーム参加時の初期状態</text>
-      <rect x="0" y="18" width="296" height="38" rx="12" fill="#24272F" stroke="#2A2D35"/>
-      <text x="14" y="41" class="sans" style="font-size:12px;fill:#E5E7EB;">スピーカーミュート（マイクもミュート）</text>
-      <path d="M 276 34 L 281 40 L 286 34" fill="none" stroke="#9CA3AF" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="0" y="10" class="sans t-dim">設定 › カメラ（Android のみ）</text>
     </g>
 
-    <!-- NEW: Camera Settings Section -->
+    <!-- Camera Settings Section -->
     <g transform="translate(24, 178)">
-      <text x="0" y="10" class="sans t-dim" style="fill:#C5F028;font-weight:700;">カメラ（NEW）</text>
+      <text x="0" y="10" class="sans t-dim" style="fill:#C5F028;font-weight:700;">カメラ設定</text>
 
       <!-- Rear Camera (ON) -->
       <g transform="translate(0, 18)">
@@ -408,14 +405,14 @@
       <text x="68" y="88" text-anchor="middle" class="sans t-pill">除外済み</text>
     </g>
 
-    <text x="172" y="744" text-anchor="middle" class="sans t-cap-sub">既存の _ToggleCard / _ModeSwitch スタイルに統一</text>
+    <text x="172" y="744" text-anchor="middle" class="sans t-cap-sub">独立したアプリ設定セクション（音声設定から分離）</text>
   </g>
 
   <!-- ================================================================== -->
   <!-- SCREEN 4: Disabled Camera States (Front OFF / Both OFF)            -->
   <!-- ================================================================== -->
   <g transform="translate(1174, 108)">
-    <text x="0" y="-12" class="sans t-cap">4. カメラ無効化時の状態（選択不可）</text>
+    <text x="0" y="-12" class="sans t-cap">4. カメラ無効化時の状態（設定 › カメラ）</text>
     <use href="#phone-shell"/>
 
     <!-- Top Case: Front Disabled -->

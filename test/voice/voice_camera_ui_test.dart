@@ -10,6 +10,7 @@ import 'package:matrix_voice/app/theme.dart';
 import 'package:matrix_voice/app/widgets/mv_card.dart';
 import 'package:matrix_voice/core/client_manager.dart';
 import 'package:matrix_voice/features/voice/audio_settings.dart';
+import 'package:matrix_voice/features/voice/ui/camera_settings_page.dart';
 import 'package:matrix_voice/features/voice/ui/video_stream_tile.dart';
 import 'package:matrix_voice/features/voice/ui/voice_channel_view.dart';
 import 'package:matrix_voice/features/voice/ui/voice_settings_page.dart';
@@ -125,8 +126,9 @@ void main() {
     cameraFacing: cameraFacing,
   );
 
-  Future<ProviderContainer> pumpSettings(
-    WidgetTester tester, {
+  Future<ProviderContainer> pumpSettingsPage(
+    WidgetTester tester,
+    Widget page, {
     required AudioSettings initial,
   }) async {
     tester.view.physicalSize = const Size(900, 1600);
@@ -148,17 +150,23 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: const MaterialApp(
-          locale: Locale('ja'),
+        child: MaterialApp(
+          locale: const Locale('ja'),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(body: VoiceSettingsPage()),
+          home: Scaffold(body: page),
         ),
       ),
     );
     await tester.pumpAndSettle();
     return container;
   }
+
+  Future<ProviderContainer> pumpCameraSettings(
+    WidgetTester tester, {
+    required AudioSettings initial,
+  }) =>
+      pumpSettingsPage(tester, const CameraSettingsPage(), initial: initial);
 
   Future<ProviderContainer> pumpCall(
     WidgetTester tester, {
@@ -211,9 +219,9 @@ void main() {
     find.byKey(const Key('voiceChannelView.cameraButton')),
   );
 
-  group('VoiceSettingsPage カメラ', () {
+  group('CameraSettingsPage カメラ', () {
     testWidgets('カメラセクションが表示され、トグルで設定が変わる', (tester) async {
-      final container = await pumpSettings(
+      final container = await pumpCameraSettings(
         tester,
         initial: const AudioSettings(),
       );
@@ -228,6 +236,7 @@ void main() {
       );
       expect(backToggle, findsOneWidget);
       expect(find.text(l10n.voiceCameraSettingsTitle), findsOneWidget);
+      expect(find.text(l10n.voiceCameraSettingsDescription), findsOneWidget);
 
       await tester.tap(
         find.descendant(of: backToggle, matching: find.byType(Switch)),
@@ -247,7 +256,7 @@ void main() {
     });
 
     testWidgets('無効にしたカメラは初期カメラ向きで選べない', (tester) async {
-      final container = await pumpSettings(
+      final container = await pumpCameraSettings(
         tester,
         initial: const AudioSettings(frontCameraEnabled: false),
       );
@@ -291,7 +300,7 @@ void main() {
     });
 
     testWidgets('両方無効のときは警告を表示し、向きを選べない', (tester) async {
-      final container = await pumpSettings(
+      final container = await pumpCameraSettings(
         tester,
         initial: const AudioSettings(
           backCameraEnabled: false,
@@ -320,6 +329,29 @@ void main() {
         container.read(audioSettingsProvider).value?.backCameraEnabled,
         isFalse,
       );
+    });
+
+    testWidgets('音声設定からはカメラ欄が消えている', (tester) async {
+      // カメラ対応プラットフォームでも音声設定にはカメラ欄を出さない。
+      await pumpSettingsPage(
+        tester,
+        const VoiceSettingsPage(),
+        initial: const AudioSettings(),
+      );
+
+      expect(
+        find.byKey(const Key('voiceSettings.backCameraEnabled')),
+        findsNothing,
+      );
+      expect(
+        find.byKey(const Key('voiceSettings.frontCameraEnabled')),
+        findsNothing,
+      );
+      expect(
+        find.byKey(const Key('voiceSettings.defaultCameraFacing')),
+        findsNothing,
+      );
+      expect(find.text(l10n.voiceCameraSettingsTitle), findsNothing);
     });
   });
 

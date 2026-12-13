@@ -18,6 +18,7 @@ import '../voice_controller.dart';
 import '../voice_error_format.dart';
 import '../voice_models.dart';
 import '../voice_providers.dart';
+import 'voice_settings_widgets.dart';
 
 Future<void> openVoiceSettings(BuildContext context) => Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -225,7 +226,7 @@ class _VoiceSettingsPageState extends ConsumerState<VoiceSettingsPage> with Widg
             (settings.noiseSuppressionMode == NoiseSuppressionMode.rnnoise ||
                 settings.inputGainDb.abs() > 0.05);
         final cards = [
-          _ToggleCard(
+          VoiceSettingsToggleCard(
             title: context.l10n.voiceEchoCancellation,
             sub: customCapturerActive ? context.l10n.voiceRnnoiseGainDisablesAec : context.l10n.voiceWebrtcAec,
             value: customCapturerActive ? false : settings.echoCancellation,
@@ -233,7 +234,7 @@ class _VoiceSettingsPageState extends ConsumerState<VoiceSettingsPage> with Widg
                 ? null
                 : (v) => unawaited(_update((s) => s.copyWith(echoCancellation: v))),
           ),
-          _ToggleCard(
+          VoiceSettingsToggleCard(
             title: context.l10n.voiceAutoGain,
             sub: context.l10n.voiceWebrtcAgc,
             value: settings.autoGainControl,
@@ -253,7 +254,7 @@ class _VoiceSettingsPageState extends ConsumerState<VoiceSettingsPage> with Widg
       const SizedBox(height: 16),
       KeyedSubtree(
         key: const Key('voiceSettings.defaultRemoteNoiseSuppression'),
-        child: _ToggleCard(
+        child: VoiceSettingsToggleCard(
           title: context.l10n.voiceOtherUsersNoiseDefault,
           sub: context.l10n.voiceOtherUsersNoiseDefaultSub,
           value: settings.defaultRemoteNoiseSuppression,
@@ -293,65 +294,6 @@ class _VoiceSettingsPageState extends ConsumerState<VoiceSettingsPage> with Widg
           },
         ),
       ),
-      if (ref.watch(voiceCameraUiSupportedProvider)) ...[
-        const SizedBox(height: 24),
-        Text(context.l10n.voiceCameraSettingsTitle, style: MvText.dim),
-        const SizedBox(height: 6),
-        Column(children: [
-          KeyedSubtree(
-            key: const Key('voiceSettings.backCameraEnabled'),
-            child: _ToggleCard(
-              title: context.l10n.voiceCameraBackTitle,
-              sub: context.l10n.voiceCameraBackSub,
-              value: settings.backCameraEnabled,
-              onChanged: (v) => unawaited(
-                _update((s) => s.copyWith(backCameraEnabled: v)),
-              ),
-            ),
-          ),
-          const SizedBox(height: 10),
-          KeyedSubtree(
-            key: const Key('voiceSettings.frontCameraEnabled'),
-            child: _ToggleCard(
-              title: context.l10n.voiceCameraFrontTitle,
-              sub: context.l10n.voiceCameraFrontSub,
-              value: settings.frontCameraEnabled,
-              onChanged: (v) => unawaited(
-                _update((s) => s.copyWith(frontCameraEnabled: v)),
-              ),
-            ),
-          ),
-        ]),
-        const SizedBox(height: 14),
-        Text(context.l10n.voiceCameraDefaultFacingTitle, style: MvText.dim),
-        const SizedBox(height: 6),
-        _CameraFacingSwitch(
-          key: const Key('voiceSettings.defaultCameraFacing'),
-          value: settings.defaultCameraFacing,
-          backEnabled: settings.backCameraEnabled,
-          frontEnabled: settings.frontCameraEnabled,
-          onChanged: (f) => unawaited(
-            _update((s) => s.copyWith(defaultCameraFacing: f)),
-          ),
-        ),
-        if (!settings.anyCameraEnabled) ...[
-          const SizedBox(height: 6),
-          Text(
-            context.l10n.voiceCameraAllDisabledHint,
-            style: const TextStyle(fontSize: 11, color: MvColors.warning),
-          ),
-        ],
-        const SizedBox(height: 12),
-        MvCard(
-          shadow: false,
-          color: MvColors.cardRaised,
-          padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-          child: Text(
-            context.l10n.voiceCameraBackgroundNote,
-            style: const TextStyle(fontSize: 11, color: MvColors.textMuted),
-          ),
-        ),
-      ],
       if (Platform.isAndroid) ...[
         const SizedBox(height: 24),
         Text(context.l10n.voiceSettingsBackgroundCallTitle, style: MvText.dim),
@@ -407,98 +349,6 @@ class _ModeSwitch extends StatelessWidget {
       child: Row(children: [
         seg(VoiceInputMode.vad, context.l10n.voiceInputModeVad),
         seg(VoiceInputMode.pushToTalk, context.l10n.voiceInputModePtt),
-      ]),
-    );
-  }
-}
-
-/// 初期カメラ向き（リア／フロント）のピル型セグメント。
-///
-/// 無効にしたカメラ側はグレーアウト＋ロックアイコンでタップできない。
-/// 両方無効のときはどちらも選択表示にしない。
-class _CameraFacingSwitch extends StatelessWidget {
-  const _CameraFacingSwitch({
-    super.key,
-    required this.value,
-    required this.backEnabled,
-    required this.frontEnabled,
-    required this.onChanged,
-  });
-
-  final VoiceCameraFacing value;
-  final bool backEnabled;
-  final bool frontEnabled;
-  final ValueChanged<VoiceCameraFacing> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    Widget seg(VoiceCameraFacing facing, String label, bool enabled) {
-      final on = enabled && facing == value;
-      return Expanded(
-        child: Semantics(
-          button: true,
-          selected: on,
-          enabled: enabled,
-          child: GestureDetector(
-            key: Key('voiceSettings.defaultCameraFacing.${facing.name}'),
-            onTap: enabled ? () => onChanged(facing) : null,
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 120),
-              padding: const EdgeInsets.symmetric(vertical: 10),
-              decoration: BoxDecoration(
-                gradient: on ? MvColors.accentGradient : null,
-                borderRadius: MvRadius.brPill,
-              ),
-              alignment: Alignment.center,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (!enabled) ...[
-                    const Icon(
-                      Icons.lock_outline,
-                      size: 13,
-                      color: MvColors.textDim,
-                    ),
-                    const SizedBox(width: 4),
-                  ],
-                  Text(
-                    '${on ? '●' : '○'} $label',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 13,
-                      color: on
-                          ? MvColors.onAccent
-                          : enabled
-                          ? MvColors.textMuted
-                          : MvColors.textDim,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      );
-    }
-
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: MvColors.input,
-        borderRadius: MvRadius.brPill,
-        border: Border.all(color: MvColors.border),
-      ),
-      child: Row(children: [
-        seg(
-          VoiceCameraFacing.back,
-          context.l10n.voiceCameraFacingBack,
-          backEnabled,
-        ),
-        seg(
-          VoiceCameraFacing.front,
-          context.l10n.voiceCameraFacingFront,
-          frontEnabled,
-        ),
       ]),
     );
   }
@@ -822,35 +672,6 @@ class _InputGainCardState extends State<_InputGainCard> {
       ]),
     );
   }
-}
-
-class _ToggleCard extends StatelessWidget {
-  const _ToggleCard({
-    required this.title,
-    required this.sub,
-    required this.value,
-    required this.onChanged,
-  });
-  final String title;
-  final String sub;
-  final bool value;
-  final ValueChanged<bool>? onChanged;
-
-  @override
-  Widget build(BuildContext context) => MvCard(
-        shadow: false,
-        color: MvColors.cardRaised,
-        padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
-        child: Row(children: [
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(title, style: const TextStyle(fontSize: 13)),
-              Text(sub, style: MvText.handle),
-            ]),
-          ),
-          Switch(value: value, onChanged: onChanged),
-        ]),
-      );
 }
 
 /// Android のバッテリー最適化（Doze）除外状態と設定画面への導線。

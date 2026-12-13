@@ -62,6 +62,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settingsSectionVoice => '音声';
 
   @override
+  String get settingsSectionCamera => 'カメラ';
+
+  @override
   String get settingsSectionNotifications => '通知';
 
   @override
@@ -1335,7 +1338,10 @@ class AppLocalizationsJa extends AppLocalizations {
       '※ マイク入力ゲインは現在 Linux / Windows のみ対応しています';
 
   @override
-  String get voiceCameraSettingsTitle => 'カメラ';
+  String get voiceCameraSettingsTitle => 'カメラ設定';
+
+  @override
+  String get voiceCameraSettingsDescription => 'カメラ配信に使用するカメラと初期の向きを設定します。';
 
   @override
   String get voiceCameraBackTitle => 'リアカメラ';

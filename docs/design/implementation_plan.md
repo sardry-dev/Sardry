@@ -437,15 +437,17 @@ Android 実機の前面／背面カメラを LiveKit の `TrackSource.camera` �
   `lib/features/voice/voice_models.dart`（`VoiceCameraFacing` / `isLocal` / `cameraEnabled` など）、
   `lib/features/voice/audio_settings.dart`（有効な向き・初期向き・JSON 永続化）、
   `lib/features/voice/voice_error_format.dart`（`VoiceCameraException`）、
-  `lib/features/voice/ui/{voice_channel_view,video_stream_tile,video_view_helpers,voice_settings_page}.dart`、
+  `lib/features/voice/ui/{voice_channel_view,video_stream_tile,video_view_helpers,camera_settings_page,voice_settings_widgets}.dart`、
+  `lib/features/settings/settings_page.dart`（「カメラ」セクションの追加と表示制御）、
   `lib/platform/platform_init.dart`（バックグラウンド時の自動停止）、
   `android/app/src/main/AndroidManifest.xml`（CAMERA 権限）
 - **要件**:
-  - 設定画面でリア／フロントを個別に有効化し、無効な向きは初期設定・通話中の切替のどちらでも選べない。
+  - アプリ設定の「カメラ」セクションでリア／フロントを個別に有効化し、無効な向きは初期設定・通話中の切替のどちらでも選べない。
+    カメラ設定は音声設定から分離し、通話画面から開けるのは音声設定のみ。
   - 初期カメラ向きは既定リア。両方有効なときだけ通話中に切替できる（確認ダイアログ経由）。
   - 配信中に使用中のカメラを設定で無効化したら自動停止する。両方無効ならカメラボタンを無効化。
   - ローカルプレビューはフロントのみミラー、背面とリモートは正像。
-  - UI は Android のみ（判定は `voiceCameraUiSupportedProvider`）。制御ロジックはプラットフォーム非依存。
+  - UI は Android のみ（判定は `voiceCameraUiSupportedProvider`）。非対応プラットフォームでは設定の「カメラ」節自体を出さない。制御ロジックはプラットフォーム非依存。
 - **バックグラウンド停止**: `AppLifecycleState.paused` でカメラだけを止め、音声通話と `microphone` 型 FGS は継続する。
   `inactive`（通知シェード・権限ダイアログ）では止めない。
 - **E2EE**: 既存の `MatrixKeyProvider` をそのまま使い、カメラの映像フレームも暗号化して配信する。
