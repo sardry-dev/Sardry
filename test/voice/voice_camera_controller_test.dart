@@ -603,6 +603,45 @@ void main() {
       expect(vc.state.cameraBusy, isFalse);
     });
 
+    test('切替中に切替先のカメラを無効化すると、そのカメラで配信を続けない', () async {
+      final track = cameraTrack();
+      stubSwitchableTrack(track);
+      final vc = createController(
+        factory: (options) => defaultFactory(options, track: track),
+      );
+      addTearDown(vc.dispose);
+      vc.debugAttachLkRoomForCameraTest(room);
+      when(
+        () => participant.publishVideoTrack(
+          any(),
+          publishOptions: any(named: 'publishOptions'),
+        ),
+      ).thenAnswer((_) async => publication);
+
+      var settingsChanged = false;
+      when(() => track.restartTrack(any())).thenAnswer((invocation) async {
+        final options =
+            invocation.positionalArguments.first as lk.CameraCaptureOptions;
+        if (options.cameraPosition == lk.CameraPosition.front) {
+          // setCameraPosition の await 中にフロントカメラが無効化されるケース。
+          await vc.updateSettings(
+            const AudioSettings(frontCameraEnabled: false),
+          );
+          settingsChanged = true;
+        }
+      });
+
+      await vc.setCameraEnabled(true);
+      await vc.switchCamera();
+
+      expect(settingsChanged, isTrue);
+      // 無効化されたフロントへ切り替えず、配信を停止する。
+      expect(vc.state.cameraEnabled, isFalse);
+      verify(() => participant.removePublishedTrack('TR_CAM')).called(1);
+      verify(() => track.stop()).called(1);
+      verify(() => track.dispose()).called(1);
+    });
+
     test('dispose で配信中のカメラトラックを stop/dispose する', () async {
       final track = cameraTrack();
       final vc = createController(

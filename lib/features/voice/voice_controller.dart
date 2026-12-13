@@ -2807,6 +2807,12 @@ class VoiceController {
       }
       throw VoiceCameraException(VoiceCameraErrorCode.switchFailed, e);
     }
+    // 切替待ちの間に切替先が設定で無効化された場合、そのカメラで配信を続けない。
+    // （切替中は _cameraFacing が旧向きのため、_applySettings の自動停止では拾えない）
+    if (!_settings.isCameraFacingEnabled(next)) {
+      await _stopLocalCamera();
+      return;
+    }
     _cameraFacing = next;
     _rebuildParticipants();
   }
@@ -2818,9 +2824,9 @@ class VoiceController {
   /// throw することがあるため、文字列表現も併せて判定する。
   @visibleForTesting
   static bool isCameraPermissionDenied(Object error) =>
-      (error is PlatformException &&
-          (error.message ?? '').contains('NotAllowedError')) ||
-      '$error'.contains('NotAllowedError');
+      error is PlatformException
+      ? (error.message ?? '').contains('NotAllowedError')
+      : '$error'.contains('NotAllowedError');
 
   Future<void> _disposeCameraTrack(lk.LocalVideoTrack? track) async {
     if (track == null) return;
