@@ -4,7 +4,9 @@
 // 中身は VoiceController（voice_controller.dart）への薄いアダプター。
 
 import 'dart:async';
+import 'dart:io';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:matrix/matrix.dart';
 
@@ -29,6 +31,13 @@ final voiceControllerProvider = Provider<VoiceController>((ref) {
   ref.onDispose(() => unawaited(controller.dispose()));
   return controller;
 });
+
+/// カメラ配信 UI（設定・通話ボタン）を表示するプラットフォームか。
+///
+/// ウィジェット内で `Platform.isAndroid` を直接見るとテストできないため、
+/// このプロバイダー経由で判定する（テストでは override する）。
+final voiceCameraUiSupportedProvider =
+    Provider<bool>((_) => !kIsWeb && Platform.isAndroid);
 
 /// 自分の通話の状態。
 final voiceCallStateProvider = StreamProvider<VoiceCallState>((ref) async* {

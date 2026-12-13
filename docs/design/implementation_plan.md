@@ -426,3 +426,27 @@ matrix.org のテスト用アカウントが **2つ** 必要です（登録時�
 5. **幽霊参加者**: 本クライアントを強制終了し、10 分以内に Element 側の参加者一覧から消えることを確認する
 6. **プラットフォーム**: Windows ではトレイ、通知、グローバル PTT を確認する。Android ではアプリをバックグラウンドにしても通話が続くことを確認する
 7. Linux 版のスクリーンショットを walkthrough に添付する
+
+---
+
+## スマートフォン カメラ配信（追補）
+
+Android 実機の前面／背面カメラを LiveKit の `TrackSource.camera` として配信する。
+
+- **対象ファイル**: `lib/features/voice/voice_controller.dart`（カメラの開始・停止・切替）、
+  `lib/features/voice/voice_models.dart`（`VoiceCameraFacing` / `isLocal` / `cameraEnabled` など）、
+  `lib/features/voice/audio_settings.dart`（有効な向き・初期向き・JSON 永続化）、
+  `lib/features/voice/voice_error_format.dart`（`VoiceCameraException`）、
+  `lib/features/voice/ui/{voice_channel_view,video_stream_tile,video_view_helpers,voice_settings_page}.dart`、
+  `lib/platform/platform_init.dart`（バックグラウンド時の自動停止）、
+  `android/app/src/main/AndroidManifest.xml`（CAMERA 権限）
+- **要件**:
+  - 設定画面でリア／フロントを個別に有効化し、無効な向きは初期設定・通話中の切替のどちらでも選べない。
+  - 初期カメラ向きは既定リア。両方有効なときだけ通話中に切替できる（確認ダイアログ経由）。
+  - 配信中に使用中のカメラを設定で無効化したら自動停止する。両方無効ならカメラボタンを無効化。
+  - ローカルプレビューはフロントのみミラー、背面とリモートは正像。
+  - UI は Android のみ（判定は `voiceCameraUiSupportedProvider`）。制御ロジックはプラットフォーム非依存。
+- **バックグラウンド停止**: `AppLifecycleState.paused` でカメラだけを止め、音声通話と `microphone` 型 FGS は継続する。
+  `inactive`（通知シェード・権限ダイアログ）では止めない。
+- **E2EE**: 既存の `MatrixKeyProvider` をそのまま使い、カメラの映像フレームも暗号化して配信する。
+- **レイアウト案**: `docs/design/mobile_camera_layout.svg`

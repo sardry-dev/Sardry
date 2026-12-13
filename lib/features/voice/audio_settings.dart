@@ -22,6 +22,9 @@ class AudioSettings {
     this.echoCancellation = true,
     this.autoGainControl = true,
     this.joinMuteMode = VoiceJoinMuteMode.speakerMuted,
+    this.backCameraEnabled = true,
+    this.frontCameraEnabled = true,
+    this.defaultCameraFacing = VoiceCameraFacing.back,
   });
 
   /// null はシステムの既定デバイス。
@@ -50,6 +53,35 @@ class AudioSettings {
   /// 部屋に入るときの初期ミュート状態。
   final VoiceJoinMuteMode joinMuteMode;
 
+  /// リアカメラ（背面カメラ）での配信を許可するか。
+  final bool backCameraEnabled;
+
+  /// フロントカメラ（前面カメラ）での配信を許可するか。
+  final bool frontCameraEnabled;
+
+  /// カメラ配信開始時の初期カメラ向き。
+  final VoiceCameraFacing defaultCameraFacing;
+
+  /// [facing] のカメラが設定で有効になっているか。
+  bool isCameraFacingEnabled(VoiceCameraFacing facing) => switch (facing) {
+    VoiceCameraFacing.back => backCameraEnabled,
+    VoiceCameraFacing.front => frontCameraEnabled,
+  };
+
+  /// 有効なカメラが 1 つでもあるか。
+  bool get anyCameraEnabled => backCameraEnabled || frontCameraEnabled;
+
+  /// 通話中にカメラを切り替えられるか（両方のカメラが有効か）。
+  bool get canSwitchCamera => backCameraEnabled && frontCameraEnabled;
+
+  /// 有効なカメラを考慮した実効の初期カメラ向き。両方無効なら null。
+  VoiceCameraFacing? get effectiveDefaultCameraFacing {
+    if (isCameraFacingEnabled(defaultCameraFacing)) return defaultCameraFacing;
+    if (backCameraEnabled) return VoiceCameraFacing.back;
+    if (frontCameraEnabled) return VoiceCameraFacing.front;
+    return null;
+  }
+
   /// 部屋に入るときにマイクをミュートにするか。
   bool get joinWithMicMuted => joinMuteMode != VoiceJoinMuteMode.none;
 
@@ -75,25 +107,56 @@ class AudioSettings {
     bool? echoCancellation,
     bool? autoGainControl,
     VoiceJoinMuteMode? joinMuteMode,
-  }) =>
-      AudioSettings(
-        inputDeviceId:
-            clearInputDevice ? null : (inputDeviceId ?? this.inputDeviceId),
-        outputDeviceId:
-            clearOutputDevice ? null : (outputDeviceId ?? this.outputDeviceId),
-        inputMode: inputMode ?? this.inputMode,
-        vadThresholdDb: vadThresholdDb ?? this.vadThresholdDb,
-        pttKey: pttKey ?? this.pttKey,
-        noiseSuppressionMode: noiseSuppressionMode ?? this.noiseSuppressionMode,
-        defaultRemoteNoiseSuppression:
-            defaultRemoteNoiseSuppression ?? this.defaultRemoteNoiseSuppression,
-        inputGainDb: inputGainDb != null
-            ? clampMicInputGainDb(inputGainDb)
-            : this.inputGainDb,
-        echoCancellation: echoCancellation ?? this.echoCancellation,
-        autoGainControl: autoGainControl ?? this.autoGainControl,
-        joinMuteMode: joinMuteMode ?? this.joinMuteMode,
-      );
+    bool? backCameraEnabled,
+    bool? frontCameraEnabled,
+    VoiceCameraFacing? defaultCameraFacing,
+  }) {
+    final back = backCameraEnabled ?? this.backCameraEnabled;
+    final front = frontCameraEnabled ?? this.frontCameraEnabled;
+    final facing = _normalizeCameraFacing(
+      defaultCameraFacing ?? this.defaultCameraFacing,
+      backEnabled: back,
+      frontEnabled: front,
+    );
+    return AudioSettings(
+      inputDeviceId:
+          clearInputDevice ? null : (inputDeviceId ?? this.inputDeviceId),
+      outputDeviceId:
+          clearOutputDevice ? null : (outputDeviceId ?? this.outputDeviceId),
+      inputMode: inputMode ?? this.inputMode,
+      vadThresholdDb: vadThresholdDb ?? this.vadThresholdDb,
+      pttKey: pttKey ?? this.pttKey,
+      noiseSuppressionMode: noiseSuppressionMode ?? this.noiseSuppressionMode,
+      defaultRemoteNoiseSuppression:
+          defaultRemoteNoiseSuppression ?? this.defaultRemoteNoiseSuppression,
+      inputGainDb: inputGainDb != null
+          ? clampMicInputGainDb(inputGainDb)
+          : this.inputGainDb,
+      echoCancellation: echoCancellation ?? this.echoCancellation,
+      autoGainControl: autoGainControl ?? this.autoGainControl,
+      joinMuteMode: joinMuteMode ?? this.joinMuteMode,
+      backCameraEnabled: back,
+      frontCameraEnabled: front,
+      defaultCameraFacing: facing,
+    );
+  }
+
+  /// 無効な向きが初期カメラ向きに残らないよう、有効な側へ寄せる。
+  ///
+  /// 両方無効のときは選択状態を保持する（UI 側で「選択なし」として表示する）。
+  static VoiceCameraFacing _normalizeCameraFacing(
+    VoiceCameraFacing facing, {
+    required bool backEnabled,
+    required bool frontEnabled,
+  }) {
+    if (facing == VoiceCameraFacing.back && !backEnabled) {
+      return frontEnabled ? VoiceCameraFacing.front : facing;
+    }
+    if (facing == VoiceCameraFacing.front && !frontEnabled) {
+      return backEnabled ? VoiceCameraFacing.back : facing;
+    }
+    return facing;
+  }
 
   Map<String, Object?> toJson() => {
         'inputDeviceId': inputDeviceId,
@@ -108,6 +171,9 @@ class AudioSettings {
         'echoCancellation': echoCancellation,
         'autoGainControl': autoGainControl,
         'joinMuteMode': joinMuteMode.name,
+        'backCameraEnabled': backCameraEnabled,
+        'frontCameraEnabled': frontCameraEnabled,
+        'defaultCameraFacing': defaultCameraFacing.name,
       };
 
   /// 保存済み JSON から復元する。型が合わないフィールドは例外にせず既定値を使う。
@@ -133,6 +199,18 @@ class AudioSettings {
     } else {
       nsMode = d.noiseSuppressionMode;
     }
+    final backCameraEnabled =
+        field<bool>('backCameraEnabled') ?? d.backCameraEnabled;
+    final frontCameraEnabled =
+        field<bool>('frontCameraEnabled') ?? d.frontCameraEnabled;
+    final defaultCameraFacing = _normalizeCameraFacing(
+      VoiceCameraFacing.values.firstWhere(
+        (f) => f.name == json['defaultCameraFacing'],
+        orElse: () => d.defaultCameraFacing,
+      ),
+      backEnabled: backCameraEnabled,
+      frontEnabled: frontCameraEnabled,
+    );
     return AudioSettings(
       inputDeviceId: field<String>('inputDeviceId'),
       outputDeviceId: field<String>('outputDeviceId'),
@@ -156,6 +234,9 @@ class AudioSettings {
         (m) => m.name == json['joinMuteMode'],
         orElse: () => d.joinMuteMode,
       ),
+      backCameraEnabled: backCameraEnabled,
+      frontCameraEnabled: frontCameraEnabled,
+      defaultCameraFacing: defaultCameraFacing,
     );
   }
 

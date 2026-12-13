@@ -1,0 +1,526 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1560 880" width="1560" height="880">
+  <defs>
+    <style>
+      .sans { font-family: "Noto Sans CJK JP", "Noto Sans JP", "Hiragino Sans", "Yu Gothic UI", "Meiryo", system-ui, sans-serif; }
+      .mono { font-family: "JetBrains Mono", "Fira Code", "Consolas", monospace; }
+      .t-title { font-size: 20px; font-weight: 800; fill: #F3F4F6; }
+      .t-sub { font-size: 12px; fill: #9CA3AF; }
+      .t-cap { font-size: 13px; font-weight: 700; fill: #C5F028; }
+      .t-cap-sub { font-size: 11px; fill: #9CA3AF; }
+      .t-hdr { font-size: 14px; font-weight: 700; fill: #F3F4F6; }
+      .t-sec { font-size: 12px; font-weight: 700; fill: #C4C9D4; }
+      .t-dim { font-size: 10.5px; fill: #9CA3AF; }
+      .t-dim-sm { font-size: 9.5px; fill: #8B92A0; }
+      .t-usr { font-size: 11.5px; font-weight: 700; fill: #F3F4F6; }
+      .t-pill { font-size: 10px; font-weight: 700; fill: #C5F028; }
+      .t-on-accent { font-size: 12px; font-weight: 700; fill: #14180A; }
+      .t-seg-off { font-size: 12px; font-weight: 700; fill: #9CA3AF; }
+      .t-seg-dis { font-size: 12px; font-weight: 700; fill: #525866; }
+      .t-warn { font-size: 10.5px; font-weight: 600; fill: #F59E0B; }
+      .t-card-title { font-size: 12px; font-weight: 700; fill: #F3F4F6; }
+      .t-card-sub { font-size: 10px; fill: #9CA3AF; }
+      .t-status { font-size: 10px; font-weight: 600; fill: #C4C9D4; }
+      .t-dlg-title { font-size: 13.5px; font-weight: 700; fill: #F3F4F6; }
+      .t-dlg-body { font-size: 11px; fill: #C4C9D4; }
+    </style>
+
+    <filter id="shadow" x="-6%" y="-6%" width="112%" height="112%">
+      <feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#000000" flood-opacity="0.5"/>
+    </filter>
+
+    <filter id="dlgShadow" x="-10%" y="-10%" width="120%" height="125%">
+      <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#000000" flood-opacity="0.72"/>
+    </filter>
+
+    <linearGradient id="accentGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#86B300"/>
+      <stop offset="100%" stop-color="#B0E010"/>
+    </linearGradient>
+
+    <linearGradient id="camFeedBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#223026"/>
+      <stop offset="55%" stop-color="#1A262E"/>
+      <stop offset="100%" stop-color="#141920"/>
+    </linearGradient>
+
+    <linearGradient id="camFeedFocus" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#25362A"/>
+      <stop offset="50%" stop-color="#1C2A34"/>
+      <stop offset="100%" stop-color="#131922"/>
+    </linearGradient>
+
+    <!-- Reusable Icons (20x20 centered around 10,10) -->
+    <g id="ic-mic">
+      <rect x="7.5" y="2.5" width="5" height="9" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.7"/>
+      <path d="M 4.5 9.5 A 5.5 5.5 0 0 0 15.5 9.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+      <line x1="10" y1="15" x2="10" y2="17.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+      <line x1="7" y1="17.5" x2="13" y2="17.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+    </g>
+
+    <g id="ic-headset">
+      <path d="M 4 12 V 10 A 6 6 0 0 1 16 10 V 12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+      <rect x="3" y="11.5" width="3" height="5" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.6"/>
+      <rect x="14" y="11.5" width="3" height="5" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.6"/>
+    </g>
+
+    <g id="ic-videocam">
+      <rect x="2.5" y="5.5" width="10.5" height="9" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/>
+      <path d="M 13 8.5 L 17.5 6 V 14 L 13 11.5 Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+    </g>
+
+    <g id="ic-videocam-off">
+      <rect x="2.5" y="5.5" width="10.5" height="9" rx="2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-opacity="0.6"/>
+      <path d="M 13 8.5 L 17.5 6 V 14 L 13 11.5 Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-opacity="0.6"/>
+      <line x1="3" y1="17" x2="17" y2="3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+    </g>
+
+    <g id="ic-cameraswitch">
+      <path d="M 4.5 7.5 A 6.5 6.5 0 0 1 15 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+      <polyline points="12.5,4.2 15.5,6.2 13.5,8.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M 15.5 12.5 A 6.5 6.5 0 0 1 5 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+      <polyline points="7.5,15.8 4.5,13.8 6.5,11.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="10" cy="10" r="2" fill="currentColor"/>
+    </g>
+
+    <g id="ic-settings">
+      <circle cx="10" cy="10" r="2.8" fill="none" stroke="currentColor" stroke-width="1.6"/>
+      <path d="M10 3.2 V5 M10 15 V16.8 M3.2 10 H5 M15 10 H16.8 M5.2 5.2 L6.5 6.5 M13.5 13.5 L14.8 14.8 M14.8 5.2 L13.5 6.5 M6.5 13.5 L5.2 14.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+    </g>
+
+    <g id="ic-call-end">
+      <path d="M 3 11.5 C 6.5 8.5 13.5 8.5 17 11.5 L 15.6 13.5 C 14.5 12.6 13.2 12.2 12.5 12.2 L 12 10.6 C 10.7 10.3 9.3 10.3 8 10.6 L 7.5 12.2 C 6.8 12.2 5.5 12.6 4.4 13.5 Z" fill="currentColor"/>
+    </g>
+
+    <g id="ic-fullscreen">
+      <polyline points="4,8 4,4 8,4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+      <polyline points="12,4 16,4 16,8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+      <polyline points="16,12 16,16 12,16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+      <polyline points="8,16 4,16 4,12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+
+    <g id="ic-close">
+      <line x1="5.5" y1="5.5" x2="14.5" y2="14.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+      <line x1="14.5" y1="5.5" x2="5.5" y2="14.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+    </g>
+
+    <g id="ic-lock">
+      <rect x="5" y="9" width="10" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <path d="M 7 9 V 7 A 3 3 0 0 1 13 7 V 9" fill="none" stroke="currentColor" stroke-width="1.5"/>
+    </g>
+
+    <!-- Phone shell frame (344 x 720) -->
+    <g id="phone-shell">
+      <rect x="0" y="0" width="344" height="720" rx="30" fill="#111215" stroke="#343844" stroke-width="2" filter="url(#shadow)"/>
+      <rect x="8" y="8" width="328" height="704" rx="24" fill="#15161A"/>
+      <!-- Status bar -->
+      <text x="26" y="28" class="sans t-status">00:21</text>
+      <circle cx="172" cy="23" r="4.5" fill="#0B0C0E" stroke="#24272F" stroke-width="1"/>
+      <rect x="292" y="19" width="22" height="10" rx="2.5" fill="none" stroke="#9CA3AF" stroke-width="1.2"/>
+      <rect x="294" y="21" width="14" height="6" rx="1" fill="#A3D900"/>
+      <!-- Home indicator -->
+      <rect x="122" y="698" width="100" height="4" rx="2" fill="#343844"/>
+    </g>
+
+    <!-- 5-button Bottom Controls Bar (Camera ON) -->
+    <g id="controls-bar-5">
+      <line x1="0" y1="0" x2="328" y2="0" stroke="#2A2D35" stroke-width="1"/>
+      <!-- Mic -->
+      <g transform="translate(26, 12)">
+        <circle cx="24" cy="24" r="23" fill="#24272F"/>
+        <g transform="translate(14, 14)" color="#E5E7EB"><use href="#ic-mic"/></g>
+      </g>
+      <!-- Deafen -->
+      <g transform="translate(83, 12)">
+        <circle cx="24" cy="24" r="23" fill="#24272F"/>
+        <g transform="translate(14, 14)" color="#E5E7EB"><use href="#ic-headset"/></g>
+      </g>
+      <!-- Camera ON -->
+      <g transform="translate(140, 12)">
+        <circle cx="24" cy="24" r="23" fill="#263014" stroke="#A3D900" stroke-width="1.5"/>
+        <g transform="translate(14, 14)" color="#C5F028"><use href="#ic-videocam"/></g>
+      </g>
+      <!-- Settings -->
+      <g transform="translate(197, 12)">
+        <circle cx="24" cy="24" r="23" fill="#24272F"/>
+        <g transform="translate(14, 14)" color="#E5E7EB"><use href="#ic-settings"/></g>
+      </g>
+      <!-- Disconnect -->
+      <g transform="translate(254, 12)">
+        <circle cx="24" cy="24" r="23" fill="#F43F5E"/>
+        <g transform="translate(14, 14)" color="#FFFFFF"><use href="#ic-call-end"/></g>
+      </g>
+    </g>
+  </defs>
+
+  <!-- Canvas background -->
+  <rect width="1560" height="880" fill="#0D0E11"/>
+
+  <!-- Page Header -->
+  <text x="40" y="42" class="sans t-title">matrix-cli — スマートフォン カメラ配信 UI レイアウト案（改訂版）</text>
+  <text x="40" y="64" class="sans t-sub">下部バーに切替ボタンなし（5ボタン） ・ カメラ切替は配信カード／拡大ステージから確認ダイアログ経由 ・ 既定リア ・ バックグラウンド停止</text>
+
+  <!-- ================================================================== -->
+  <!-- SCREEN 1: VoiceChannelView (Stream Selector + Camera ON)           -->
+  <!-- ================================================================== -->
+  <g transform="translate(40, 108)">
+    <text x="0" y="-12" class="sans t-cap">1. 通話画面（配信中・一覧プレビュー）</text>
+    <use href="#phone-shell"/>
+
+    <!-- Header bar -->
+    <g transform="translate(8, 38)">
+      <rect x="0" y="0" width="328" height="52" fill="#15161A"/>
+      <line x1="0" y1="52" x2="328" y2="52" stroke="#2A2D35" stroke-width="1"/>
+      <path d="M 16 20 H 30 M 16 26 H 30 M 16 32 H 30" stroke="#9CA3AF" stroke-width="1.8" stroke-linecap="round"/>
+      <circle cx="48" cy="26" r="4" fill="#A3D900"/>
+      <text x="60" y="23" class="sans t-hdr">雑談ボイス</text>
+      <text x="60" y="39" class="sans t-dim" style="fill:#C5F028;">接続中 ・ E2EE ・ 3人 ・ 配信 1件</text>
+      <circle cx="274" cy="26" r="15" fill="#24272F"/>
+      <rect x="268" y="21" width="12" height="9" rx="2" fill="none" stroke="#E5E7EB" stroke-width="1.4"/>
+      <circle cx="308" cy="26" r="15" fill="#24272F"/>
+      <circle cx="308" cy="23" r="3" fill="none" stroke="#E5E7EB" stroke-width="1.4"/>
+      <path d="M 302 31 C 302 28 314 28 314 31" fill="none" stroke="#E5E7EB" stroke-width="1.4"/>
+    </g>
+
+    <!-- Stream Section -->
+    <g transform="translate(22, 106)">
+      <text x="0" y="12" class="sans t-sec">配信中 (1)</text>
+      <!-- Local Camera Tile (248x148) -->
+      <g transform="translate(0, 22)">
+        <rect x="0" y="0" width="248" height="148" rx="12" fill="url(#camFeedBg)" stroke="#343844" stroke-width="1.3"/>
+        <path d="M 18 118 L 76 68 L 122 104 L 168 58 L 230 118 Z" fill="#2E4234" opacity="0.65"/>
+        <circle cx="192" cy="46" r="14" fill="#A3D900" opacity="0.22"/>
+        <text x="124" y="84" text-anchor="middle" class="sans t-dim" style="fill:#8BB59B;">リアカメラ プレビュー（正像）</text>
+
+        <!-- Top-left badge -->
+        <rect x="8" y="8" width="48" height="20" rx="10" fill="#111215" fill-opacity="0.84"/>
+        <text x="32" y="21.5" text-anchor="middle" class="sans t-pill">カメラ</text>
+
+        <!-- Top-right overlay buttons: Switch (if both enabled) / Fullscreen / Stop Camera -->
+        <g transform="translate(138, 8)">
+          <circle cx="15" cy="15" r="14" fill="#111215" fill-opacity="0.84" stroke="#343844" stroke-width="1"/>
+          <g transform="translate(5, 5)" color="#E5E7EB"><use href="#ic-cameraswitch"/></g>
+        </g>
+        <g transform="translate(174, 8)">
+          <circle cx="15" cy="15" r="14" fill="#111215" fill-opacity="0.84" stroke="#343844" stroke-width="1"/>
+          <g transform="translate(5, 5)" color="#E5E7EB"><use href="#ic-fullscreen"/></g>
+        </g>
+        <g transform="translate(210, 8)">
+          <circle cx="15" cy="15" r="14" fill="#3B1D26" stroke="#F43F5E" stroke-width="1"/>
+          <g transform="translate(5, 5)" color="#F43F5E"><use href="#ic-close"/></g>
+        </g>
+
+        <!-- Bottom-left name pill -->
+        <rect x="8" y="118" width="90" height="22" rx="11" fill="#111215" fill-opacity="0.86"/>
+        <text x="18" y="133" class="sans t-usr">自分 (リア)</text>
+      </g>
+
+      <text x="256" y="96" class="sans t-dim-sm">タップで</text>
+      <text x="256" y="109" class="sans t-dim-sm">拡大表示</text>
+    </g>
+
+    <!-- Participants Section -->
+    <g transform="translate(22, 296)">
+      <text x="0" y="12" class="sans t-sec">参加者 (3)</text>
+      <g transform="translate(0, 22)">
+        <rect x="0" y="0" width="144" height="128" rx="14" fill="#1D1F24" stroke="#86B300" stroke-width="1.5"/>
+        <circle cx="72" cy="48" r="24" fill="#A3D900"/>
+        <text x="72" y="54" text-anchor="middle" class="sans" style="font-size:16px;font-weight:800;fill:#14180A;">自</text>
+        <text x="72" y="96" text-anchor="middle" class="sans t-usr">自分</text>
+        <rect x="44" y="104" width="56" height="16" rx="8" fill="#263014"/>
+        <text x="72" y="115" text-anchor="middle" class="sans" style="font-size:9px;font-weight:700;fill:#C5F028;">配信中</text>
+
+        <rect x="156" y="0" width="144" height="128" rx="14" fill="#1D1F24" stroke="#2A2D35" stroke-width="1"/>
+        <circle cx="228" cy="48" r="24" fill="#38BDF8"/>
+        <text x="228" y="54" text-anchor="middle" class="sans" style="font-size:16px;font-weight:800;fill:#111215;">A</text>
+        <text x="228" y="96" text-anchor="middle" class="sans t-usr">Alice</text>
+
+        <rect x="0" y="140" width="144" height="128" rx="14" fill="#1D1F24" stroke="#2A2D35" stroke-width="1"/>
+        <circle cx="72" cy="188" r="24" fill="#C084FC"/>
+        <text x="72" y="194" text-anchor="middle" class="sans" style="font-size:16px;font-weight:800;fill:#111215;">B</text>
+        <text x="72" y="236" text-anchor="middle" class="sans t-usr">Bob</text>
+      </g>
+    </g>
+
+    <!-- Bottom Controls Bar: 5 buttons (no switch button) -->
+    <g transform="translate(8, 620)">
+      <use href="#controls-bar-5"/>
+    </g>
+
+    <text x="172" y="744" text-anchor="middle" class="sans t-cap-sub">下部バーは 5 ボタン（誤タップ防止のため切替ボタンなし）</text>
+  </g>
+
+  <!-- ================================================================== -->
+  <!-- SCREEN 2: Focused Stage + Camera Switch Confirmation Dialog        -->
+  <!-- ================================================================== -->
+  <g transform="translate(418, 108)">
+    <text x="0" y="-12" class="sans t-cap">2. 拡大表示 &amp; カメラ切替の確認ダイアログ</text>
+    <use href="#phone-shell"/>
+
+    <!-- Header bar -->
+    <g transform="translate(8, 38)">
+      <rect x="0" y="0" width="328" height="52" fill="#15161A"/>
+      <line x1="0" y1="52" x2="328" y2="52" stroke="#2A2D35" stroke-width="1"/>
+      <path d="M 16 20 H 30 M 16 26 H 30 M 16 32 H 30" stroke="#9CA3AF" stroke-width="1.8" stroke-linecap="round"/>
+      <circle cx="48" cy="26" r="4" fill="#A3D900"/>
+      <text x="60" y="23" class="sans t-hdr">雑談ボイス</text>
+      <text x="60" y="39" class="sans t-dim" style="fill:#C5F028;">接続中 ・ E2EE ・ 3人 ・ 配信 1件</text>
+      <circle cx="274" cy="26" r="15" fill="#24272F"/>
+      <rect x="268" y="21" width="12" height="9" rx="2" fill="none" stroke="#E5E7EB" stroke-width="1.4"/>
+      <circle cx="308" cy="26" r="15" fill="#24272F"/>
+      <circle cx="308" cy="23" r="3" fill="none" stroke="#E5E7EB" stroke-width="1.4"/>
+      <path d="M 302 31 C 302 28 314 28 314 31" fill="none" stroke="#E5E7EB" stroke-width="1.4"/>
+    </g>
+
+    <!-- Focused Main Stage -->
+    <g transform="translate(20, 102)">
+      <rect x="0" y="0" width="304" height="404" rx="14" fill="url(#camFeedFocus)" stroke="#86B300" stroke-width="1.6"/>
+      <path d="M 24 350 L 106 210 L 166 286 L 222 190 L 282 350 Z" fill="#2E4234" opacity="0.5"/>
+
+      <!-- Top overlay left: badge + name -->
+      <rect x="10" y="10" width="118" height="28" rx="14" fill="#111215" fill-opacity="0.86" stroke="#2A2D35"/>
+      <rect x="15" y="14" width="46" height="20" rx="10" fill="#263014"/>
+      <text x="38" y="27.5" text-anchor="middle" class="sans t-pill">カメラ</text>
+      <text x="68" y="28" class="sans t-usr">自分</text>
+
+      <!-- Top overlay right: Switch (highlighted) / Fullscreen / Collapse -->
+      <g transform="translate(182, 10)">
+        <circle cx="15" cy="15" r="14" fill="#263014" stroke="#A3D900" stroke-width="1.5"/>
+        <g transform="translate(5, 5)" color="#C5F028"><use href="#ic-cameraswitch"/></g>
+      </g>
+      <g transform="translate(218, 10)">
+        <circle cx="15" cy="15" r="14" fill="#111215" fill-opacity="0.84" stroke="#343844"/>
+        <g transform="translate(5, 5)" color="#E5E7EB"><use href="#ic-fullscreen"/></g>
+      </g>
+      <g transform="translate(254, 10)">
+        <circle cx="15" cy="15" r="14" fill="#111215" fill-opacity="0.84" stroke="#343844"/>
+        <g transform="translate(5, 5)" color="#E5E7EB"><use href="#ic-close"/></g>
+      </g>
+    </g>
+
+    <!-- Bottom Participant Strip -->
+    <g transform="translate(20, 516)">
+      <rect x="0" y="0" width="94" height="94" rx="12" fill="#1D1F24" stroke="#86B300" stroke-width="1.2"/>
+      <circle cx="47" cy="36" r="18" fill="#A3D900"/>
+      <text x="47" y="41" text-anchor="middle" class="sans" style="font-size:13px;font-weight:800;fill:#14180A;">自</text>
+      <text x="47" y="76" text-anchor="middle" class="sans t-usr">自分</text>
+
+      <rect x="104" y="0" width="94" height="94" rx="12" fill="#1D1F24" stroke="#2A2D35"/>
+      <circle cx="151" cy="36" r="18" fill="#38BDF8"/>
+      <text x="151" y="41" text-anchor="middle" class="sans" style="font-size:13px;font-weight:800;fill:#111215;">A</text>
+      <text x="151" y="76" text-anchor="middle" class="sans t-usr">Alice</text>
+
+      <rect x="208" y="0" width="94" height="94" rx="12" fill="#1D1F24" stroke="#2A2D35"/>
+      <circle cx="255" cy="36" r="18" fill="#C084FC"/>
+      <text x="255" y="41" text-anchor="middle" class="sans" style="font-size:13px;font-weight:800;fill:#111215;">B</text>
+      <text x="255" y="76" text-anchor="middle" class="sans t-usr">Bob</text>
+    </g>
+
+    <!-- Bottom Controls Bar: 5 buttons -->
+    <g transform="translate(8, 620)">
+      <use href="#controls-bar-5"/>
+    </g>
+
+    <!-- Scrim + Confirmation AlertDialog overlay -->
+    <rect x="8" y="38" width="328" height="656" rx="18" fill="#000000" fill-opacity="0.58"/>
+    <g transform="translate(34, 244)" filter="url(#dlgShadow)">
+      <rect x="0" y="0" width="276" height="162" rx="16" fill="#1D1F24" stroke="#343844" stroke-width="1.2"/>
+      <text x="20" y="32" class="sans t-dlg-title">カメラを切り替えますか？</text>
+      <text x="20" y="58" class="sans t-dlg-body">配信中の映像がリアカメラから</text>
+      <text x="20" y="76" class="sans t-dlg-body">フロントカメラに切り替わります。</text>
+      <!-- Dialog Actions -->
+      <text x="130" y="132" text-anchor="middle" class="sans" style="font-size:12px;font-weight:700;fill:#A3D900;">キャンセル</text>
+      <rect x="172" y="110" width="88" height="34" rx="17" fill="#A3D900"/>
+      <text x="216" y="131.5" text-anchor="middle" class="sans t-on-accent">切り替える</text>
+    </g>
+
+    <text x="172" y="744" text-anchor="middle" class="sans t-cap-sub">切替ボタン押下時に確認ダイアログを表示してから切替</text>
+  </g>
+
+  <!-- ================================================================== -->
+  <!-- SCREEN 3: VoiceSettingsPage (Android Camera Settings - Default)    -->
+  <!-- ================================================================== -->
+  <g transform="translate(796, 108)">
+    <text x="0" y="-12" class="sans t-cap">3. 音声設定画面（既定: 両方有効・初期リア）</text>
+    <use href="#phone-shell"/>
+
+    <!-- AppBar -->
+    <g transform="translate(8, 38)">
+      <rect x="0" y="0" width="328" height="48" fill="#15161A"/>
+      <line x1="0" y1="48" x2="328" y2="48" stroke="#2A2D35" stroke-width="1"/>
+      <path d="M 24 24 H 14 M 19 19 L 14 24 L 19 29" fill="none" stroke="#E5E7EB" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="42" y="29" class="sans t-hdr">音声設定</text>
+    </g>
+
+    <!-- Existing section tail -->
+    <g transform="translate(24, 102)">
+      <text x="0" y="10" class="sans t-dim">通話ルーム参加時の初期状態</text>
+      <rect x="0" y="18" width="296" height="38" rx="12" fill="#24272F" stroke="#2A2D35"/>
+      <text x="14" y="41" class="sans" style="font-size:12px;fill:#E5E7EB;">スピーカーミュート（マイクもミュート）</text>
+      <path d="M 276 34 L 281 40 L 286 34" fill="none" stroke="#9CA3AF" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+
+    <!-- NEW: Camera Settings Section -->
+    <g transform="translate(24, 178)">
+      <text x="0" y="10" class="sans t-dim" style="fill:#C5F028;font-weight:700;">カメラ（NEW）</text>
+
+      <!-- Rear Camera (ON) -->
+      <g transform="translate(0, 18)">
+        <rect x="0" y="0" width="296" height="62" rx="14" fill="#1D1F24" stroke="#2A2D35"/>
+        <text x="14" y="26" class="sans t-card-title">リアカメラ</text>
+        <text x="14" y="44" class="sans t-card-sub">背面カメラでの配信を有効にする</text>
+        <rect x="242" y="19" width="40" height="24" rx="12" fill="#A3D900"/>
+        <circle cx="270" cy="31" r="9" fill="#FFFFFF"/>
+      </g>
+
+      <!-- Front Camera (ON) -->
+      <g transform="translate(0, 90)">
+        <rect x="0" y="0" width="296" height="62" rx="14" fill="#1D1F24" stroke="#2A2D35"/>
+        <text x="14" y="26" class="sans t-card-title">フロントカメラ</text>
+        <text x="14" y="44" class="sans t-card-sub">前面カメラでの配信を有効にする</text>
+        <rect x="242" y="19" width="40" height="24" rx="12" fill="#A3D900"/>
+        <circle cx="270" cy="31" r="9" fill="#FFFFFF"/>
+      </g>
+
+      <!-- Default Camera Facing Segment -->
+      <g transform="translate(0, 168)">
+        <text x="0" y="10" class="sans t-dim">初期カメラの向き</text>
+        <rect x="0" y="18" width="296" height="44" rx="22" fill="#24272F" stroke="#2A2D35"/>
+        <rect x="4" y="22" width="144" height="36" rx="18" fill="url(#accentGrad)"/>
+        <text x="76" y="44.5" text-anchor="middle" class="sans t-on-accent">● リア</text>
+        <text x="220" y="44.5" text-anchor="middle" class="sans t-seg-off">○ フロント</text>
+      </g>
+
+      <!-- Background note -->
+      <g transform="translate(0, 240)">
+        <rect x="0" y="0" width="296" height="46" rx="12" fill="#1D1F24" stroke="#2A2D35"/>
+        <text x="12" y="19" class="sans t-dim-sm" style="fill:#C4C9D4;">バックグラウンド遷移時はカメラを自動停止し、</text>
+        <text x="12" y="34" class="sans t-dim-sm" style="fill:#C4C9D4;">音声通話のみ継続します。</text>
+      </g>
+    </g>
+
+    <!-- Existing Background Call Section -->
+    <g transform="translate(24, 486)">
+      <text x="0" y="10" class="sans t-dim">バックグラウンド通話</text>
+      <rect x="0" y="18" width="296" height="92" rx="14" fill="#1D1F24" stroke="#2A2D35"/>
+      <text x="14" y="42" class="sans t-card-title">バッテリー最適化の除外</text>
+      <text x="14" y="60" class="sans t-card-sub">スリープ中も通話を維持するため推奨</text>
+      <rect x="14" y="72" width="108" height="24" rx="12" fill="#263014"/>
+      <text x="68" y="88" text-anchor="middle" class="sans t-pill">除外済み</text>
+    </g>
+
+    <text x="172" y="744" text-anchor="middle" class="sans t-cap-sub">既存の _ToggleCard / _ModeSwitch スタイルに統一</text>
+  </g>
+
+  <!-- ================================================================== -->
+  <!-- SCREEN 4: Disabled Camera States (Front OFF / Both OFF)            -->
+  <!-- ================================================================== -->
+  <g transform="translate(1174, 108)">
+    <text x="0" y="-12" class="sans t-cap">4. カメラ無効化時の状態（選択不可）</text>
+    <use href="#phone-shell"/>
+
+    <!-- Top Case: Front Disabled -->
+    <g transform="translate(22, 48)">
+      <rect x="0" y="0" width="300" height="296" rx="16" fill="#1A1C22" stroke="#343844" stroke-dasharray="4 3"/>
+      <text x="12" y="22" class="sans t-sec" style="fill:#C5F028;">ケース A: フロントカメラのみ無効</text>
+
+      <!-- Rear ON / Front OFF -->
+      <g transform="translate(12, 34)">
+        <rect x="0" y="0" width="276" height="44" rx="10" fill="#1D1F24" stroke="#2A2D35"/>
+        <text x="12" y="26" class="sans t-card-title">リアカメラ</text>
+        <rect x="226" y="10" width="38" height="22" rx="11" fill="#A3D900"/>
+        <circle cx="253" cy="21" r="8" fill="#FFFFFF"/>
+      </g>
+      <g transform="translate(12, 86)">
+        <rect x="0" y="0" width="276" height="44" rx="10" fill="#1D1F24" stroke="#2A2D35"/>
+        <text x="12" y="26" class="sans t-card-title" style="fill:#9CA3AF;">フロントカメラ</text>
+        <rect x="226" y="10" width="38" height="22" rx="11" fill="#24272F" stroke="#343844"/>
+        <circle cx="237" cy="21" r="8" fill="#9CA3AF"/>
+      </g>
+
+      <!-- Default Facing: Front disabled -->
+      <g transform="translate(12, 142)">
+        <text x="0" y="10" class="sans t-dim">初期カメラの向き（フロントは選択不可）</text>
+        <rect x="0" y="18" width="276" height="40" rx="20" fill="#24272F" stroke="#2A2D35"/>
+        <rect x="4" y="22" width="134" height="32" rx="16" fill="url(#accentGrad)"/>
+        <text x="71" y="42" text-anchor="middle" class="sans t-on-accent">● リア</text>
+        <g transform="translate(158, 28)" color="#525866"><use href="#ic-lock" transform="scale(0.8)"/></g>
+        <text x="214" y="42" text-anchor="middle" class="sans t-seg-dis">フロント</text>
+      </g>
+
+      <!-- Resulting Tile Overlay Preview: No Switch Button -->
+      <g transform="translate(12, 214)">
+        <text x="0" y="10" class="sans t-dim">配信カード・拡大表示（切替ボタン非表示）</text>
+        <rect x="0" y="18" width="276" height="52" rx="12" fill="url(#camFeedBg)" stroke="#343844"/>
+        <rect x="8" y="34" width="46" height="20" rx="10" fill="#111215" fill-opacity="0.84"/>
+        <text x="31" y="47.5" text-anchor="middle" class="sans t-pill">カメラ</text>
+        <g transform="translate(204, 29)">
+          <circle cx="15" cy="15" r="14" fill="#111215" fill-opacity="0.84" stroke="#343844"/>
+          <g transform="translate(5, 5)" color="#E5E7EB"><use href="#ic-fullscreen"/></g>
+        </g>
+        <g transform="translate(238, 29)">
+          <circle cx="15" cy="15" r="14" fill="#3B1D26" stroke="#F43F5E"/>
+          <g transform="translate(5, 5)" color="#F43F5E"><use href="#ic-close"/></g>
+        </g>
+      </g>
+    </g>
+
+    <!-- Bottom Case: Both Disabled -->
+    <g transform="translate(22, 360)">
+      <rect x="0" y="0" width="300" height="320" rx="16" fill="#1A1C22" stroke="#343844" stroke-dasharray="4 3"/>
+      <text x="12" y="22" class="sans t-sec" style="fill:#F59E0B;">ケース B: 両方のカメラを無効</text>
+
+      <!-- Rear OFF / Front OFF -->
+      <g transform="translate(12, 34)">
+        <rect x="0" y="0" width="276" height="44" rx="10" fill="#1D1F24" stroke="#2A2D35"/>
+        <text x="12" y="26" class="sans t-card-title" style="fill:#9CA3AF;">リアカメラ</text>
+        <rect x="226" y="10" width="38" height="22" rx="11" fill="#24272F" stroke="#343844"/>
+        <circle cx="237" cy="21" r="8" fill="#9CA3AF"/>
+      </g>
+      <g transform="translate(12, 86)">
+        <rect x="0" y="0" width="276" height="44" rx="10" fill="#1D1F24" stroke="#2A2D35"/>
+        <text x="12" y="26" class="sans t-card-title" style="fill:#9CA3AF;">フロントカメラ</text>
+        <rect x="226" y="10" width="38" height="22" rx="11" fill="#24272F" stroke="#343844"/>
+        <circle cx="237" cy="21" r="8" fill="#9CA3AF"/>
+      </g>
+
+      <!-- Default Facing: Both disabled + Warning -->
+      <g transform="translate(12, 142)">
+        <text x="0" y="10" class="sans t-dim">初期カメラの向き（両方選択不可）</text>
+        <rect x="0" y="18" width="276" height="40" rx="20" fill="#1D1F24" stroke="#2A2D35"/>
+        <text x="71" y="42" text-anchor="middle" class="sans t-seg-dis">リア</text>
+        <line x1="138" y1="26" x2="138" y2="50" stroke="#2A2D35"/>
+        <text x="207" y="42" text-anchor="middle" class="sans t-seg-dis">フロント</text>
+        <text x="0" y="75" class="sans t-warn">⚠ すべてのカメラが無効のため配信できません</text>
+      </g>
+
+      <!-- Resulting Call Controls Preview: Camera button disabled -->
+      <g transform="translate(12, 232)">
+        <text x="0" y="10" class="sans t-dim">通話コントロール（カメラボタン無効化）</text>
+        <rect x="0" y="18" width="276" height="52" rx="12" fill="#15161A" stroke="#2A2D35"/>
+        <g transform="translate(18, 26)">
+          <circle cx="18" cy="18" r="17" fill="#24272F"/>
+          <g transform="translate(8, 8)" color="#E5E7EB"><use href="#ic-mic"/></g>
+        </g>
+        <g transform="translate(68, 26)">
+          <circle cx="18" cy="18" r="17" fill="#24272F"/>
+          <g transform="translate(8, 8)" color="#E5E7EB"><use href="#ic-headset"/></g>
+        </g>
+        <!-- Disabled camera button -->
+        <g transform="translate(118, 26)" opacity="0.4">
+          <circle cx="18" cy="18" r="17" fill="#1D1F24" stroke="#343844"/>
+          <g transform="translate(8, 8)" color="#8B92A0"><use href="#ic-videocam-off"/></g>
+        </g>
+        <g transform="translate(168, 26)">
+          <circle cx="18" cy="18" r="17" fill="#24272F"/>
+          <g transform="translate(8, 8)" color="#E5E7EB"><use href="#ic-settings"/></g>
+        </g>
+        <g transform="translate(218, 26)">
+          <circle cx="18" cy="18" r="17" fill="#F43F5E"/>
+          <g transform="translate(8, 8)" color="#FFFFFF"><use href="#ic-call-end"/></g>
+        </g>
+      </g>
+    </g>
+
+    <text x="172" y="744" text-anchor="middle" class="sans t-cap-sub">配信中に使用中カメラを無効化した場合は自動で配信停止</text>
+  </g>
+</svg>

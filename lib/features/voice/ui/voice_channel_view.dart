@@ -1,5 +1,6 @@
 // ボイスチャンネルの画面（参加者のアバターグリッド・ビデオ配信視聴・通話コントロール）。
-// ビデオ・画面共有の送信は今回は対象外（受信視聴のみ対応）。
+// 映像は受信視聴に加え、Android では自分のカメラを LiveKit へ配信できる
+// （画面共有の送信は対象外）。
 
 import 'dart:async';
 import 'dart:io';
@@ -16,6 +17,7 @@ import '../../../app/widgets/mv_card.dart';
 import '../../../core/client_manager.dart';
 import '../../chat/unread_badges.dart';
 import '../audio_settings.dart';
+import '../voice_error_format.dart';
 import '../voice_models.dart';
 import '../voice_providers.dart';
 import 'fullscreen_video_view.dart';
@@ -122,6 +124,9 @@ class VoiceChannelView extends ConsumerWidget {
                 ],
                 watchedStreamIds: call.watchedStreamIds,
                 participants: participants,
+                settings: settings,
+                status: call.status,
+                cameraBusy: call.cameraBusy,
                 compact: compact,
               )
             : _StreamSelectorLayout(
@@ -129,6 +134,9 @@ class VoiceChannelView extends ConsumerWidget {
                 streams: streams,
                 watchedStreamIds: call.watchedStreamIds,
                 participants: participants,
+                settings: settings,
+                status: call.status,
+                cameraBusy: call.cameraBusy,
                 compact: compact,
               ),
       ),
@@ -139,6 +147,66 @@ class VoiceChannelView extends ConsumerWidget {
           child: _PttButton(pressed: call.pttPressed),
         ),
     ]);
+  }
+}
+
+/// カメラ切替の確認ダイアログを出し、了承されたときだけ実際に切り替える。
+///
+/// 誤操作で配信映像が切り替わらないよう、現在の向きと切替先を本文で明示する。
+Future<void> _confirmAndSwitchCamera(
+  BuildContext context,
+  WidgetRef ref,
+  VoiceVideoStream stream,
+) async {
+  final l10n = context.l10n;
+  final toFront = stream.cameraFacing == VoiceCameraFacing.back;
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(l10n.voiceCameraSwitchConfirmTitle),
+      content: Text(
+        toFront
+            ? l10n.voiceCameraSwitchConfirmToFront
+            : l10n.voiceCameraSwitchConfirmToBack,
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: Text(l10n.commonCancel),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(true),
+          child: Text(l10n.voiceCameraSwitchConfirmAction),
+        ),
+      ],
+    ),
+  );
+  if (confirmed != true || !context.mounted) return;
+  try {
+    await ref.read(voiceControllerProvider).switchCamera();
+  } on Object catch (e) {
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(formatVoiceError(e, context.l10n))),
+    );
+  }
+}
+
+/// カメラの ON/OFF を実行し、失敗時は SnackBar で理由を表示する。
+///
+/// 下部バーのカメラボタンとローカル配信タイルの停止（×）で共通に使う。
+Future<void> _setCameraEnabledWithFeedback(
+  BuildContext context,
+  WidgetRef ref,
+  bool enabled,
+) async {
+  try {
+    await ref.read(voiceControllerProvider).setCameraEnabled(enabled);
+  } on Object catch (e) {
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(formatVoiceError(e, context.l10n))),
+    );
   }
 }
 
@@ -183,6 +251,9 @@ class _StreamSelectorLayout extends ConsumerWidget {
     required this.streams,
     required this.watchedStreamIds,
     required this.participants,
+    required this.settings,
+    required this.status,
+    required this.cameraBusy,
     required this.compact,
   });
 
@@ -190,6 +261,9 @@ class _StreamSelectorLayout extends ConsumerWidget {
   final List<VoiceVideoStream> streams;
   final Set<String> watchedStreamIds;
   final List<VoiceParticipant> participants;
+  final AudioSettings settings;
+  final VoiceConnectionStatus status;
+  final bool cameraBusy;
   final bool compact;
 
   @override
@@ -231,6 +305,12 @@ class _StreamSelectorLayout extends ConsumerWidget {
               itemBuilder: (context, i) {
                 final s = streams[i];
                 final watched = watchedStreamIds.contains(s.streamId);
+                final isLocal = s.isLocal;
+                final canSwitch =
+                    isLocal &&
+                    status == VoiceConnectionStatus.connected &&
+                    settings.canSwitchCamera &&
+                    !cameraBusy;
                 return SizedBox(
                   width: tileWidth,
                   child: VideoStreamTile(
@@ -244,6 +324,11 @@ class _StreamSelectorLayout extends ConsumerWidget {
                         ? () => controller.setFocusedStream(s.streamId)
                         : () => controller.watchStream(s.streamId),
                     onFullscreen: () => openFullscreen(s),
+                    onSwitchCamera: canSwitch
+                        ? () => unawaited(
+                            _confirmAndSwitchCamera(context, ref, s),
+                          )
+                        : null,
                     onToggleAudioMute: watched && s.hasAudio
                         ? () => unawaited(
                             controller.setStreamAudioMuted(
@@ -252,20 +337,30 @@ class _StreamSelectorLayout extends ConsumerWidget {
                             ),
                           )
                         : null,
-                    onStopWatching: watched
+                    onStopWatching: isLocal
+                        ? () => unawaited(
+                            _setCameraEnabledWithFeedback(
+                              context,
+                              ref,
+                              false,
+                            ),
+                          )
+                        : watched
                         ? () => controller.unwatchStream(s.streamId)
                         : null,
-                    onOpenAudioMenu: (pos) => unawaited(
-                      openStreamAudioMenu(
-                        context,
-                        controller,
-                        s,
-                        pos,
-                        onFullscreenChanged: (value) {
-                          if (value) openFullscreen(s);
-                        },
-                      ),
-                    ),
+                    onOpenAudioMenu: isLocal
+                        ? null
+                        : (pos) => unawaited(
+                            openStreamAudioMenu(
+                              context,
+                              controller,
+                              s,
+                              pos,
+                              onFullscreenChanged: (value) {
+                                if (value) openFullscreen(s);
+                              },
+                            ),
+                          ),
                   ),
                 );
               },
@@ -320,6 +415,9 @@ class _FocusedStreamLayout extends ConsumerStatefulWidget {
     required this.otherStreams,
     required this.watchedStreamIds,
     required this.participants,
+    required this.settings,
+    required this.status,
+    required this.cameraBusy,
     required this.compact,
   });
 
@@ -328,6 +426,9 @@ class _FocusedStreamLayout extends ConsumerStatefulWidget {
   final List<VoiceVideoStream> otherStreams;
   final Set<String> watchedStreamIds;
   final List<VoiceParticipant> participants;
+  final AudioSettings settings;
+  final VoiceConnectionStatus status;
+  final bool cameraBusy;
   final bool compact;
 
   @override
@@ -386,28 +487,32 @@ class _FocusedStreamLayoutState extends ConsumerState<_FocusedStreamLayout> {
                 fit: StackFit.expand,
                 children: [
                   GestureDetector(
-                    onSecondaryTapDown: (d) => unawaited(
-                      openStreamAudioMenu(
-                        context,
-                        controller,
-                        focused,
-                        d.globalPosition,
-                        onFullscreenChanged: (value) {
-                          if (value) openFullscreen(focused);
-                        },
-                      ),
-                    ),
-                    onLongPressStart: (d) => unawaited(
-                      openStreamAudioMenu(
-                        context,
-                        controller,
-                        focused,
-                        d.globalPosition,
-                        onFullscreenChanged: (value) {
-                          if (value) openFullscreen(focused);
-                        },
-                      ),
-                    ),
+                    onSecondaryTapDown: focused.isLocal
+                        ? null
+                        : (d) => unawaited(
+                            openStreamAudioMenu(
+                              context,
+                              controller,
+                              focused,
+                              d.globalPosition,
+                              onFullscreenChanged: (value) {
+                                if (value) openFullscreen(focused);
+                              },
+                            ),
+                          ),
+                    onLongPressStart: focused.isLocal
+                        ? null
+                        : (d) => unawaited(
+                            openStreamAudioMenu(
+                              context,
+                              controller,
+                              focused,
+                              d.globalPosition,
+                              onFullscreenChanged: (value) {
+                                if (value) openFullscreen(focused);
+                              },
+                            ),
+                          ),
                     child: ZoomableVideoViewport(
                       key: _viewportKey,
                       streamKey: focused.streamId,
@@ -526,6 +631,21 @@ class _FocusedStreamLayoutState extends ConsumerState<_FocusedStreamLayout> {
                           ),
                           const SizedBox(width: 8),
                         ],
+                        if (focused.isLocal &&
+                            widget.status ==
+                                VoiceConnectionStatus.connected &&
+                            widget.settings.canSwitchCamera &&
+                            !widget.cameraBusy) ...[
+                          StreamCameraSwitchButton(
+                            key: const Key(
+                              'voiceChannelView.switchCameraButton',
+                            ),
+                            onPressed: () => unawaited(
+                              _confirmAndSwitchCamera(context, ref, focused),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                        ],
                         StreamFullscreenButton(
                           onPressed: () => openFullscreen(focused),
                         ),
@@ -614,6 +734,12 @@ class _FocusedStreamLayoutState extends ConsumerState<_FocusedStreamLayout> {
               if (index < widget.otherStreams.length) {
                 final s = widget.otherStreams[index];
                 final watched = widget.watchedStreamIds.contains(s.streamId);
+                final isLocal = s.isLocal;
+                final canSwitch =
+                    isLocal &&
+                    widget.status == VoiceConnectionStatus.connected &&
+                    widget.settings.canSwitchCamera &&
+                    !widget.cameraBusy;
                 return SizedBox(
                   width: smallStreamWidth,
                   child: VideoStreamTile(
@@ -626,6 +752,11 @@ class _FocusedStreamLayoutState extends ConsumerState<_FocusedStreamLayout> {
                     onSelect: watched
                         ? () => controller.setFocusedStream(s.streamId)
                         : () => controller.watchStream(s.streamId),
+                    onSwitchCamera: canSwitch
+                        ? () => unawaited(
+                            _confirmAndSwitchCamera(context, ref, s),
+                          )
+                        : null,
                     onToggleAudioMute: watched && s.hasAudio
                         ? () => unawaited(
                             controller.setStreamAudioMuted(
@@ -634,20 +765,30 @@ class _FocusedStreamLayoutState extends ConsumerState<_FocusedStreamLayout> {
                             ),
                           )
                         : null,
-                    onStopWatching: watched
+                    onStopWatching: isLocal
+                        ? () => unawaited(
+                            _setCameraEnabledWithFeedback(
+                              context,
+                              ref,
+                              false,
+                            ),
+                          )
+                        : watched
                         ? () => controller.unwatchStream(s.streamId)
                         : null,
-                    onOpenAudioMenu: (pos) => unawaited(
-                      openStreamAudioMenu(
-                        context,
-                        controller,
-                        s,
-                        pos,
-                        onFullscreenChanged: (value) {
-                          if (value) openFullscreen(s);
-                        },
-                      ),
-                    ),
+                    onOpenAudioMenu: isLocal
+                        ? null
+                        : (pos) => unawaited(
+                            openStreamAudioMenu(
+                              context,
+                              controller,
+                              s,
+                              pos,
+                              onFullscreenChanged: (value) {
+                                if (value) openFullscreen(s);
+                              },
+                            ),
+                          ),
                   ),
                 );
               }
@@ -797,6 +938,9 @@ class _ControlsState extends ConsumerState<_Controls> {
     }
   }
 
+  Future<void> _toggleCamera(VoiceCallState call) =>
+      _setCameraEnabledWithFeedback(context, ref, !call.cameraEnabled);
+
   @override
   Widget build(BuildContext context) {
     final c = ref.read(voiceControllerProvider);
@@ -814,6 +958,20 @@ class _ControlsState extends ConsumerState<_Controls> {
         ),
       );
     }
+    final settings =
+        ref.watch(audioSettingsProvider).value ?? const AudioSettings();
+    final cameraUiSupported = ref.watch(voiceCameraUiSupportedProvider);
+    final cameraUnavailable =
+        !call.cameraEnabled && !settings.anyCameraEnabled;
+    final cameraDisabled =
+        cameraUnavailable ||
+        call.cameraBusy ||
+        call.status != VoiceConnectionStatus.connected;
+    final cameraTooltip = cameraUnavailable
+        ? context.l10n.voiceCameraDisabledTooltip
+        : call.cameraEnabled
+        ? context.l10n.voiceCameraStop
+        : context.l10n.voiceCameraStart;
     final effectiveMuted = call.selfMuted || call.selfDeafened;
     return Padding(
       padding: const EdgeInsets.only(bottom: 18, top: 6),
@@ -835,6 +993,31 @@ class _ControlsState extends ConsumerState<_Controls> {
           iconSize: 22,
           onPressed: () => unawaited(c.setDeafened(!call.selfDeafened)),
         ),
+        // カメラは下部バーでは ON/OFF のみ。向きの切替は配信カードから行う（誤タップ防止）。
+        if (cameraUiSupported) ...[
+          const SizedBox(width: 14),
+          Opacity(
+            opacity: cameraDisabled ? 0.4 : 1,
+            child: MvRoundButton(
+              key: const Key('voiceChannelView.cameraButton'),
+              icon: call.cameraEnabled
+                  ? Icons.videocam
+                  : Icons.videocam_off_outlined,
+              tooltip: cameraTooltip,
+              size: 48,
+              iconSize: 22,
+              background: call.cameraEnabled
+                  ? MvColors.accentSurface
+                  : MvColors.input,
+              foreground: call.cameraEnabled
+                  ? MvColors.accentText
+                  : MvColors.text,
+              onPressed: cameraDisabled
+                  ? null
+                  : () => unawaited(_toggleCamera(call)),
+            ),
+          ),
+        ],
         const SizedBox(width: 14),
         MvRoundButton(
           icon: Icons.settings_outlined,
@@ -843,7 +1026,6 @@ class _ControlsState extends ConsumerState<_Controls> {
           iconSize: 22,
           onPressed: () => unawaited(openVoiceSettings(context)),
         ),
-        // ここにビデオ・画面共有のボタンを追加できる（今回は対象外）。
         const SizedBox(width: 14),
         MvRoundButton(
           icon: Icons.call_end,
