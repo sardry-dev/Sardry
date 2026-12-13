@@ -1,10 +1,10 @@
 // 音声キャプチャオプション・ノイズ抑制モード・発話判定の単体テスト。
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:matrix_voice/features/voice/audio_settings.dart';
 import 'package:matrix_voice/features/voice/rtc/call_membership.dart';
 import 'package:matrix_voice/features/voice/vad_gate.dart';
 import 'package:matrix_voice/features/voice/voice_controller.dart';
-import 'package:matrix_voice/features/voice/voice_media_settings.dart';
 import 'package:matrix_voice/features/voice/voice_models.dart';
 
 bool? _findOptionalFlag(Map<String, dynamic> constraints, String key) {
@@ -16,28 +16,28 @@ bool? _findOptionalFlag(Map<String, dynamic> constraints, String key) {
 }
 
 void main() {
-  group('VoiceMediaSettings noiseSuppressionMode', () {
+  group('AudioSettings noiseSuppressionMode', () {
     test('全モードを JSON 往復できる', () {
       for (final mode in NoiseSuppressionMode.values) {
-        final s = VoiceMediaSettings(noiseSuppressionMode: mode);
-        final restored = VoiceMediaSettings.fromJson(s.toJson());
+        final s = AudioSettings(noiseSuppressionMode: mode);
+        final restored = AudioSettings.fromJson(s.toJson());
         expect(restored.noiseSuppressionMode, mode);
       }
     });
 
     test('旧形式（bool / webrtc）から互換読み込みできる', () {
       expect(
-        VoiceMediaSettings.fromJson(const {'noiseSuppression': true})
+        AudioSettings.fromJson(const {'noiseSuppression': true})
             .noiseSuppressionMode,
         NoiseSuppressionMode.rnnoise,
       );
       expect(
-        VoiceMediaSettings.fromJson(const {'noiseSuppression': false})
+        AudioSettings.fromJson(const {'noiseSuppression': false})
             .noiseSuppressionMode,
         NoiseSuppressionMode.off,
       );
       expect(
-        VoiceMediaSettings.fromJson(const {'noiseSuppressionMode': 'webrtc'})
+        AudioSettings.fromJson(const {'noiseSuppressionMode': 'webrtc'})
             .noiseSuppressionMode,
         NoiseSuppressionMode.rnnoise,
       );
@@ -49,28 +49,28 @@ void main() {
       expect(clampMicInputGainDb(36.0), 24.0);
       expect(clampMicInputGainDb(6.5), 6.5);
 
-      final s = const VoiceMediaSettings().copyWith(inputGainDb: 12.5);
-      final restored = VoiceMediaSettings.fromJson(s.toJson());
+      final s = const AudioSettings().copyWith(inputGainDb: 12.5);
+      final restored = AudioSettings.fromJson(s.toJson());
       expect(restored.inputGainDb, 12.5);
 
-      final over = VoiceMediaSettings.fromJson(const {'inputGainDb': 99.0});
+      final over = AudioSettings.fromJson(const {'inputGainDb': 99.0});
       expect(over.inputGainDb, 24.0);
 
-      final abnormal = VoiceMediaSettings.fromJson(const {
+      final abnormal = AudioSettings.fromJson(const {
         'inputGainDb': null,
         'noiseSuppressionMode': 'unknown_mode',
       });
       expect(abnormal.inputGainDb, 0.0);
       expect(abnormal.noiseSuppressionMode, NoiseSuppressionMode.rnnoise);
 
-      final nanGain = VoiceMediaSettings.fromJson(const {'inputGainDb': double.nan});
+      final nanGain = AudioSettings.fromJson(const {'inputGainDb': double.nan});
       expect(nanGain.inputGainDb, 0.0);
     });
   });
 
   group('buildMeterCaptureOptions', () {
     test('デスクトップでは NS オフ・ゲイン 0 dB でもカスタムキャプチャ（RNNoise）を使う', () {
-      const settings = VoiceMediaSettings(
+      const settings = AudioSettings(
         inputDeviceId: 'mic-1',
         noiseSuppressionMode: NoiseSuppressionMode.off,
         echoCancellation: true,
@@ -90,7 +90,7 @@ void main() {
     });
 
     test('デスクトップで送信用が既にカスタムキャプチャなら同じオプションを使う', () {
-      const settings = VoiceMediaSettings(
+      const settings = AudioSettings(
         noiseSuppressionMode: NoiseSuppressionMode.off,
         inputGainDb: 6,
       );
@@ -102,7 +102,7 @@ void main() {
     });
 
     test('カスタムキャプチャがない環境（非対応 OS 等）では送信用と同じ', () {
-      const settings = VoiceMediaSettings(noiseSuppressionMode: NoiseSuppressionMode.off);
+      const settings = AudioSettings(noiseSuppressionMode: NoiseSuppressionMode.off);
       final send = buildAudioCaptureOptions(settings, rnnoiseAvailable: false);
       final meter = buildMeterCaptureOptions(settings, rnnoiseAvailable: false);
       expect(meter.usesCustomCapturer, isFalse);
@@ -110,7 +110,7 @@ void main() {
     });
 
     test('Android（AEC 併用型 RNNoise）では NS オフ時にメータートラックで RNNoise を強制しない', () {
-      const settings = VoiceMediaSettings(
+      const settings = AudioSettings(
         noiseSuppressionMode: NoiseSuppressionMode.off,
         echoCancellation: true,
       );
@@ -132,7 +132,7 @@ void main() {
 
   group('buildAudioCaptureOptions', () {
     test('off 時は NS・voiceIsolation・typingNoiseDetection・rnnoise がすべて無効', () {
-      const settings = VoiceMediaSettings(
+      const settings = AudioSettings(
         inputDeviceId: 'mic-1',
         noiseSuppressionMode: NoiseSuppressionMode.off,
         echoCancellation: true,
@@ -159,7 +159,7 @@ void main() {
     });
 
     test('rnnoise 時（デスクトップ）は rnnoise=true になり WebRTC NS/AEC は無効', () {
-      const settings = VoiceMediaSettings(
+      const settings = AudioSettings(
         inputDeviceId: 'mic-1',
         noiseSuppressionMode: NoiseSuppressionMode.rnnoise,
         echoCancellation: true,
@@ -182,7 +182,7 @@ void main() {
     });
 
     test('rnnoise 時（Android: disablesAec=false）は WebRTC AEC を維持しつつ rnnoise=true', () {
-      const settings = VoiceMediaSettings(
+      const settings = AudioSettings(
         noiseSuppressionMode: NoiseSuppressionMode.rnnoise,
         echoCancellation: true,
         autoGainControl: true,
@@ -206,7 +206,7 @@ void main() {
     });
 
     test('rnnoise 時（非対応環境）は WebRTC NS にフォールバックする', () {
-      const settings = VoiceMediaSettings(
+      const settings = AudioSettings(
         noiseSuppressionMode: NoiseSuppressionMode.rnnoise,
         echoCancellation: true,
       );
@@ -221,18 +221,18 @@ void main() {
 
     test('全モードで runtimeType が一致する（restartTrack 互換）', () {
       final a = buildAudioCaptureOptions(
-        const VoiceMediaSettings(noiseSuppressionMode: NoiseSuppressionMode.off),
+        const AudioSettings(noiseSuppressionMode: NoiseSuppressionMode.off),
         rnnoiseAvailable: true,
       );
       final b = buildAudioCaptureOptions(
-        const VoiceMediaSettings(noiseSuppressionMode: NoiseSuppressionMode.rnnoise),
+        const AudioSettings(noiseSuppressionMode: NoiseSuppressionMode.rnnoise),
         rnnoiseAvailable: true,
       );
       expect(a.runtimeType, b.runtimeType);
     });
 
     test('RNNoise オフでも inputGainDb != 0 ならカスタムキャプチャ制約が付く', () {
-      const settings = VoiceMediaSettings(
+      const settings = AudioSettings(
         noiseSuppressionMode: NoiseSuppressionMode.off,
         inputGainDb: 6.0,
         echoCancellation: true,
@@ -250,7 +250,7 @@ void main() {
     test('inputGainDb の ±0.05 境界と非対応環境でのフォールバック', () {
       expect(
         buildAudioCaptureOptions(
-          const VoiceMediaSettings(
+          const AudioSettings(
             noiseSuppressionMode: NoiseSuppressionMode.off,
             inputGainDb: 0.05,
           ),
@@ -260,7 +260,7 @@ void main() {
       );
       expect(
         buildAudioCaptureOptions(
-          const VoiceMediaSettings(
+          const AudioSettings(
             noiseSuppressionMode: NoiseSuppressionMode.off,
             inputGainDb: 0.06,
           ),
@@ -270,7 +270,7 @@ void main() {
       );
       expect(
         buildAudioCaptureOptions(
-          const VoiceMediaSettings(
+          const AudioSettings(
             noiseSuppressionMode: NoiseSuppressionMode.off,
             inputGainDb: -0.5,
           ),
@@ -280,7 +280,7 @@ void main() {
       );
 
       final unsupported = buildAudioCaptureOptions(
-        const VoiceMediaSettings(
+        const AudioSettings(
           noiseSuppressionMode: NoiseSuppressionMode.off,
           inputGainDb: 12.0,
           echoCancellation: true,

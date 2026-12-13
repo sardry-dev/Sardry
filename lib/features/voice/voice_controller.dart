@@ -5,7 +5,11 @@
 // ## 公開 API
 //
 // ```dart
-// final vc = VoiceController(client, settings: savedSettings);
+// final vc = VoiceController(
+//   client,
+//   settings: savedAudioSettings,
+//   broadcastSettings: savedBroadcastSettings,
+// );
 // vc.state / vc.stateStream                 // 自分の通話の状態（VoiceCallState）
 // await vc.join(room);                      // 通話に参加（別ルームに参加中なら先に退出）
 // await vc.leave();                         // 退出
@@ -15,7 +19,8 @@
 // await vc.setParticipantVolume(uid, did, 0.5);
 // await vc.setCameraEnabled(true);          // ローカルカメラ配信の開始／停止
 // await vc.switchCamera();                  // 配信中カメラの前面／背面切替
-// await vc.updateSettings(newSettings);     // デバイス・音声処理・VAD・入力モード・カメラ
+// await vc.updateSettings(newSettings);     // デバイス・音声処理・VAD・入力モード
+// await vc.updateBroadcastSettings(s);      // カメラ配信（将来の画面共有を含む）
 // vc.roomParticipants(room);                // サイドバー用（未参加ルームの通話参加者）
 // vc.roomParticipantsChanged                // 参加者が変わったルーム ID
 // vc.activeCallRoomIds                      // 通話が行われているルーム ID
@@ -63,6 +68,8 @@ import '../../core/logging.dart';
 import '../../l10n/generated/app_localizations.dart';
 import 'android_recording.dart';
 import 'audio_backend.dart';
+import 'audio_settings.dart';
+import 'broadcast_settings.dart';
 import 'participant_audio_settings.dart';
 import 'rtc/call_membership.dart';
 import 'rtc/key_transport.dart';
@@ -75,7 +82,6 @@ import 'rtc/transport_discovery.dart';
 import 'stream_audio_settings.dart';
 import 'vad_gate.dart';
 import 'voice_error_format.dart';
-import 'voice_media_settings.dart';
 import 'voice_models.dart';
 
 /// マイク入力で RNNoise・入力ゲインが利用可能かどうか（Linux / Windows / Android）。
@@ -120,7 +126,7 @@ class MvAudioCaptureOptions extends lk.AudioCaptureOptions {
   }
 }
 
-/// [VoiceMediaSettings] から LiveKit の音声キャプチャオプションを組み立てる。
+/// [AudioSettings] から LiveKit の音声キャプチャオプションを組み立てる。
 ///
 /// - Linux / Windows: `rnnoise` 時は `rnnoise: true` を付け WebRTC NS を無効にする。
 ///   外部キャプチャ（miniaudio）を使うため RNNoise または入力ゲイン != 0 dB の間は
@@ -130,7 +136,7 @@ class MvAudioCaptureOptions extends lk.AudioCaptureOptions {
 /// - その他の非対応環境: `rnnoise` 選択時は WebRTC 標準 NS にフォールバックし、
 ///   ノイズ抑制の退行を防ぐ。
 MvAudioCaptureOptions buildAudioCaptureOptions(
-  VoiceMediaSettings settings, {
+  AudioSettings settings, {
   bool? rnnoiseAvailable,
   bool? disablesAec,
 }) {
@@ -168,7 +174,7 @@ MvAudioCaptureOptions buildAudioCaptureOptions(
 /// 録音の継続をアプリ側から要求する（android_recording.dart）ため、送信用と同じ
 /// オプションをそのまま使う。
 MvAudioCaptureOptions buildMeterCaptureOptions(
-  VoiceMediaSettings settings, {
+  AudioSettings settings, {
   bool? rnnoiseAvailable,
   bool? disablesAec,
 }) {
@@ -252,7 +258,8 @@ typedef CameraTrackFactory = Future<lk.LocalVideoTrack> Function(
 class VoiceController {
   VoiceController(
     this.client, {
-    VoiceMediaSettings settings = const VoiceMediaSettings(),
+    AudioSettings settings = const AudioSettings(),
+    BroadcastSettings broadcastSettings = const BroadcastSettings(),
     http.Client? httpClient,
     MatrixRtcSessionManager? sessionManager,
     this.tokenEndpointOrder = const [
@@ -267,6 +274,9 @@ class VoiceController {
     CameraTrackFactory? cameraTrackFactory,
     AppLocalizations Function()? l10n,
   }) : _settings = settings,
+       // 公開引数名を broadcastSettings に保つため、フィールドは非公開のまま初期化する。
+       // ignore: prefer_initializing_formals
+       _broadcastSettings = broadcastSettings,
        _l10n = l10n ?? (() => lookupAppLocalizations(const Locale('ja'))),
        _http = httpClient ?? http.Client(),
        _ownsHttp = httpClient == null,
@@ -330,8 +340,11 @@ class VoiceController {
   final RemoteAudioNoiseSuppressionApplier _applyRemoteNoiseSuppression;
   final CameraTrackFactory _cameraTrackFactory;
 
-  VoiceMediaSettings _settings;
-  VoiceMediaSettings get settings => _settings;
+  AudioSettings _settings;
+  AudioSettings get settings => _settings;
+
+  BroadcastSettings _broadcastSettings;
+  BroadcastSettings get broadcastSettings => _broadcastSettings;
 
   late VoiceCallState _state;
   VoiceCallState get state => _state;
@@ -2633,7 +2646,7 @@ class VoiceController {
     final next = _cameraFacing == VoiceCameraFacing.back
         ? VoiceCameraFacing.front
         : VoiceCameraFacing.back;
-    if (!_settings.isCameraFacingEnabled(next)) return;
+    if (!_broadcastSettings.isCameraFacingEnabled(next)) return;
     _cameraBusy = true;
     _emit(_state.copyWith(cameraBusy: true));
     await _runCameraOp(() => _switchLocalCamera(next));
@@ -2675,7 +2688,7 @@ class VoiceController {
 
   Future<void> _startLocalCamera() async {
     if (_cameraTrack != null) return;
-    final facing = _settings.effectiveDefaultCameraFacing;
+    final facing = _broadcastSettings.effectiveDefaultCameraFacing;
     if (facing == null) {
       throw const VoiceCameraException(VoiceCameraErrorCode.disabled);
     }
@@ -2713,7 +2726,7 @@ class VoiceController {
     bool shouldAbort() =>
         gen != _generation ||
         _cameraStopRequested ||
-        !_settings.isCameraFacingEnabled(facing);
+        !_broadcastSettings.isCameraFacingEnabled(facing);
     if (shouldAbort()) {
       await _disposeCameraTrack(track);
       return;
@@ -2800,7 +2813,7 @@ class VoiceController {
     final track = _cameraTrack;
     if (track == null) return;
     // 設定が変わっていた場合の二重ガード（無効なカメラへは切り替えない）。
-    if (!_settings.isCameraFacingEnabled(next)) return;
+    if (!_broadcastSettings.isCameraFacingEnabled(next)) return;
     try {
       await track.setCameraPosition(toLivekitCameraPosition(next));
     } on Object catch (e) {
@@ -2816,8 +2829,8 @@ class VoiceController {
       throw VoiceCameraException(VoiceCameraErrorCode.switchFailed, e);
     }
     // 切替待ちの間に切替先が設定で無効化された場合、そのカメラで配信を続けない。
-    // （切替中は _cameraFacing が旧向きのため、_applySettings の自動停止では拾えない）
-    if (!_settings.isCameraFacingEnabled(next)) {
+    // （切替中は _cameraFacing が旧向きのため、_applyBroadcastSettings の自動停止では拾えない）
+    if (!_broadcastSettings.isCameraFacingEnabled(next)) {
       await _stopLocalCamera();
       return;
     }
@@ -2858,13 +2871,13 @@ class VoiceController {
       buildAudioCaptureOptions(_settings);
 
   bool _updatingSettings = false;
-  VoiceMediaSettings? _pendingSettings;
+  AudioSettings? _pendingSettings;
 
-  /// 設定を反映する（保存は呼び出し側で VoiceMediaSettingsStore を使う）。
+  /// 設定を反映する（保存は呼び出し側で AudioSettingsStore を使う）。
   ///
   /// 連続呼び出し（スライダーのドラッグ等）による `restartTrack` やメーター再起動の
   /// 並行競合を防ぐため、実行中は最新の設定を保留して直列に適用する。
-  Future<void> updateSettings(VoiceMediaSettings next) async {
+  Future<void> updateSettings(AudioSettings next) async {
     _pendingSettings = next;
     if (_updatingSettings) return;
     _updatingSettings = true;
@@ -2879,25 +2892,11 @@ class VoiceController {
     }
   }
 
-  Future<void> _applySettings(VoiceMediaSettings next) async {
+  Future<void> _applySettings(AudioSettings next) async {
     final prev = _settings;
     final prevOpts = buildAudioCaptureOptions(prev);
     final nextOpts = buildAudioCaptureOptions(next);
     _settings = next;
-    // 配信中・開始処理中のカメラが無効化されたら、勝手に別の向きへ切り替えず停止する。
-    final activeCameraFacing = _cameraTrack != null
-        ? _cameraFacing
-        : _cameraStartingFacing;
-    if (activeCameraFacing != null &&
-        !next.isCameraFacingEnabled(activeCameraFacing)) {
-      // 音声設定の反映をカメラ停止待ちで遅らせない。停止要求は同期的に立ち、
-      // 実際の解放はカメラ操作の直列キューで進む。
-      unawaited(
-        setCameraEnabled(false).catchError((Object e, StackTrace s) {
-          log('voice').warning('カメラの自動停止に失敗しました', e, s);
-        }),
-      );
-    }
     _gate.thresholdDb = next.vadThresholdDb;
     final gainChanged = prev.inputGainDb != next.inputGainDb;
     final capturerModeSwitched =
@@ -2967,6 +2966,45 @@ class VoiceController {
     }
     await _applyTransmit();
     await _updateMeter();
+  }
+
+  bool _updatingBroadcastSettings = false;
+  BroadcastSettings? _pendingBroadcastSettings;
+
+  /// 配信設定を反映する（保存は呼び出し側で BroadcastSettingsStore を使う）。
+  ///
+  /// 連続呼び出しを直列化し、実行中は最新の設定を保留する。
+  Future<void> updateBroadcastSettings(BroadcastSettings next) async {
+    _pendingBroadcastSettings = next;
+    if (_updatingBroadcastSettings) return;
+    _updatingBroadcastSettings = true;
+    try {
+      while (_pendingBroadcastSettings != null) {
+        final target = _pendingBroadcastSettings!;
+        _pendingBroadcastSettings = null;
+        await _applyBroadcastSettings(target);
+      }
+    } finally {
+      _updatingBroadcastSettings = false;
+    }
+  }
+
+  Future<void> _applyBroadcastSettings(BroadcastSettings next) async {
+    _broadcastSettings = next;
+    // 配信中・開始処理中のカメラが無効化されたら、勝手に別の向きへ切り替えず停止する。
+    final activeCameraFacing = _cameraTrack != null
+        ? _cameraFacing
+        : _cameraStartingFacing;
+    if (activeCameraFacing != null &&
+        !next.isCameraFacingEnabled(activeCameraFacing)) {
+      // 配信設定の反映（および呼び出し元）をカメラ停止待ちで遅らせない。
+      // 停止要求は同期的に立ち、実際の解放はカメラ操作の直列キューで進む。
+      unawaited(
+        setCameraEnabled(false).catchError((Object e, StackTrace s) {
+          log('voice').warning('カメラの自動停止に失敗しました', e, s);
+        }),
+      );
+    }
   }
 
   Future<lk.MediaDevice?> _findDevice(String id, {required bool input}) async {

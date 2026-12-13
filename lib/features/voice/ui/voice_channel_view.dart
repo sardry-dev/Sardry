@@ -16,8 +16,9 @@ import '../../../app/theme.dart';
 import '../../../app/widgets/mv_card.dart';
 import '../../../core/client_manager.dart';
 import '../../chat/unread_badges.dart';
+import '../audio_settings.dart';
+import '../broadcast_settings.dart';
 import '../voice_error_format.dart';
-import '../voice_media_settings.dart';
 import '../voice_models.dart';
 import '../voice_providers.dart';
 import 'fullscreen_video_view.dart';
@@ -42,8 +43,10 @@ class VoiceChannelView extends ConsumerWidget {
     final participants = ref.watch(roomVoiceParticipantsProvider(roomId)).value ?? const [];
     final joined = call.roomId == roomId && call.isActive;
     final compact = isCompactLayout(context);
-    final settings = ref.watch(voiceMediaSettingsProvider).value ?? const VoiceMediaSettings();
-    final ptt = settings.inputMode == VoiceInputMode.pushToTalk;
+    final audioSettings = ref.watch(audioSettingsProvider).value ?? const AudioSettings();
+    final broadcastSettings =
+        ref.watch(broadcastSettingsProvider).value ?? const BroadcastSettings();
+    final ptt = audioSettings.inputMode == VoiceInputMode.pushToTalk;
     final l10n = context.l10n;
 
     final streams = joined ? call.videoStreams : const <VoiceVideoStream>[];
@@ -124,7 +127,7 @@ class VoiceChannelView extends ConsumerWidget {
                 ],
                 watchedStreamIds: call.watchedStreamIds,
                 participants: participants,
-                settings: settings,
+                broadcastSettings: broadcastSettings,
                 status: call.status,
                 cameraBusy: call.cameraBusy,
                 compact: compact,
@@ -134,7 +137,7 @@ class VoiceChannelView extends ConsumerWidget {
                 streams: streams,
                 watchedStreamIds: call.watchedStreamIds,
                 participants: participants,
-                settings: settings,
+                broadcastSettings: broadcastSettings,
                 status: call.status,
                 cameraBusy: call.cameraBusy,
                 compact: compact,
@@ -157,12 +160,12 @@ class VoiceChannelView extends ConsumerWidget {
 bool _canSwitchLocalCamera(
   VoiceVideoStream stream,
   VoiceConnectionStatus status,
-  VoiceMediaSettings settings,
+  BroadcastSettings broadcastSettings,
   bool busy,
 ) =>
     stream.isLocal &&
     status == VoiceConnectionStatus.connected &&
-    settings.canSwitchCamera &&
+    broadcastSettings.canSwitchCamera &&
     !busy;
 
 /// カメラ切替の確認ダイアログを出し、了承されたときだけ実際に切り替える。
@@ -266,7 +269,7 @@ class _StreamSelectorLayout extends ConsumerWidget {
     required this.streams,
     required this.watchedStreamIds,
     required this.participants,
-    required this.settings,
+    required this.broadcastSettings,
     required this.status,
     required this.cameraBusy,
     required this.compact,
@@ -276,7 +279,7 @@ class _StreamSelectorLayout extends ConsumerWidget {
   final List<VoiceVideoStream> streams;
   final Set<String> watchedStreamIds;
   final List<VoiceParticipant> participants;
-  final VoiceMediaSettings settings;
+  final BroadcastSettings broadcastSettings;
   final VoiceConnectionStatus status;
   final bool cameraBusy;
   final bool compact;
@@ -324,7 +327,7 @@ class _StreamSelectorLayout extends ConsumerWidget {
                 final canSwitch = _canSwitchLocalCamera(
                   s,
                   status,
-                  settings,
+                  broadcastSettings,
                   cameraBusy,
                 );
                 return SizedBox(
@@ -431,7 +434,7 @@ class _FocusedStreamLayout extends ConsumerStatefulWidget {
     required this.otherStreams,
     required this.watchedStreamIds,
     required this.participants,
-    required this.settings,
+    required this.broadcastSettings,
     required this.status,
     required this.cameraBusy,
     required this.compact,
@@ -442,7 +445,7 @@ class _FocusedStreamLayout extends ConsumerStatefulWidget {
   final List<VoiceVideoStream> otherStreams;
   final Set<String> watchedStreamIds;
   final List<VoiceParticipant> participants;
-  final VoiceMediaSettings settings;
+  final BroadcastSettings broadcastSettings;
   final VoiceConnectionStatus status;
   final bool cameraBusy;
   final bool compact;
@@ -650,7 +653,7 @@ class _FocusedStreamLayoutState extends ConsumerState<_FocusedStreamLayout> {
                         if (_canSwitchLocalCamera(
                           focused,
                           widget.status,
-                          widget.settings,
+                          widget.broadcastSettings,
                           widget.cameraBusy,
                         )) ...[
                           StreamCameraSwitchButton(
@@ -755,7 +758,7 @@ class _FocusedStreamLayoutState extends ConsumerState<_FocusedStreamLayout> {
                 final canSwitch = _canSwitchLocalCamera(
                   s,
                   widget.status,
-                  widget.settings,
+                  widget.broadcastSettings,
                   widget.cameraBusy,
                 );
                 return SizedBox(
@@ -976,11 +979,12 @@ class _ControlsState extends ConsumerState<_Controls> {
         ),
       );
     }
-    final settings =
-        ref.watch(voiceMediaSettingsProvider).value ?? const VoiceMediaSettings();
+    final broadcastSettings =
+        ref.watch(broadcastSettingsProvider).value ??
+        const BroadcastSettings();
     final cameraUiSupported = ref.watch(voiceCameraUiSupportedProvider);
     final cameraUnavailable =
-        !call.cameraEnabled && !settings.anyCameraEnabled;
+        !call.cameraEnabled && !broadcastSettings.anyCameraEnabled;
     final cameraDisabled =
         cameraUnavailable ||
         call.cameraBusy ||

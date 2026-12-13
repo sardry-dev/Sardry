@@ -13,9 +13,10 @@ import 'package:matrix_voice/core/client_manager.dart';
 import 'package:matrix_voice/features/chat/composer_state.dart';
 import 'package:matrix_voice/features/e2ee/bootstrap_wizard.dart';
 import 'package:matrix_voice/features/e2ee/key_backup.dart';
+import 'package:matrix_voice/features/voice/audio_settings.dart';
+import 'package:matrix_voice/features/voice/broadcast_settings.dart';
 import 'package:matrix_voice/features/voice/ptt_service.dart';
 import 'package:matrix_voice/features/voice/voice_controller.dart';
-import 'package:matrix_voice/features/voice/voice_media_settings.dart';
 import 'package:matrix_voice/features/voice/voice_models.dart';
 import 'package:matrix_voice/features/voice/voice_providers.dart';
 import 'package:mocktail/mocktail.dart';
@@ -31,11 +32,14 @@ class _MockPttService extends Mock implements PttService {}
 
 class _FakeDb extends Fake implements DatabaseApi {}
 
-class _FakeVoiceMediaSettings extends Fake implements VoiceMediaSettings {}
+class _FakeAudioSettings extends Fake implements AudioSettings {}
+
+class _FakeBroadcastSettings extends Fake implements BroadcastSettings {}
 
 void main() {
   setUpAll(() {
-    registerFallbackValue(_FakeVoiceMediaSettings());
+    registerFallbackValue(_FakeAudioSettings());
+    registerFallbackValue(_FakeBroadcastSettings());
   });
 
   test('resetSessionProviders が E2EE スキップ・ナビ・コンポーザ・暗号化情報・VoiceController をすべて初期化する',
@@ -269,7 +273,7 @@ void main() {
     expect(c2.read(e2eeSetupSkippedProvider), isFalse);
   });
 
-  testWidgets('リモートログアウト時にルートが閉じられ、再ログイン時に新しい VoiceController へ VoiceMediaSettings が再適用される',
+  testWidgets('リモートログアウト時にルートが閉じられ、再ログイン時に新しい VoiceController へ AudioSettings が再適用される',
       (tester) async {
     SharedPreferences.setMockInitialValues({});
     final loginCtrl = StreamController<LoginState>();
@@ -303,8 +307,10 @@ void main() {
         )).thenAnswer((_) async {});
     when(() => ptt.dispose()).thenAnswer((_) async {});
 
-    const customSettings = VoiceMediaSettings(inputMode: VoiceInputMode.pushToTalk);
-    await VoiceMediaSettingsStore().save(customSettings);
+    const customSettings = AudioSettings(inputMode: VoiceInputMode.pushToTalk);
+    await AudioSettingsStore().save(customSettings);
+    const customBroadcast = BroadcastSettings(frontCameraEnabled: false);
+    await BroadcastSettingsStore().save(customBroadcast);
 
     final container = ProviderContainer(
       overrides: [
@@ -323,12 +329,18 @@ void main() {
         }),
         voiceControllerProvider.overrideWith((ref) {
           final v = _MockVoiceController();
-          var currentSettings = const VoiceMediaSettings();
+          var currentSettings = const AudioSettings();
+          var currentBroadcast = const BroadcastSettings();
           when(() => v.state).thenReturn(const VoiceCallState());
           when(() => v.stateStream).thenAnswer((_) => const Stream.empty());
           when(() => v.settings).thenAnswer((_) => currentSettings);
+          when(() => v.broadcastSettings).thenAnswer((_) => currentBroadcast);
           when(() => v.updateSettings(any())).thenAnswer((inv) async {
-            currentSettings = inv.positionalArguments.first as VoiceMediaSettings;
+            currentSettings = inv.positionalArguments.first as AudioSettings;
+          });
+          when(() => v.updateBroadcastSettings(any())).thenAnswer((inv) async {
+            currentBroadcast =
+                inv.positionalArguments.first as BroadcastSettings;
           });
           when(() => v.dispose()).thenAnswer((_) async {});
           voices.add(v);
@@ -381,5 +393,8 @@ void main() {
 
     expect(voices.length, 2);
     verify(() => voices.last.updateSettings(customSettings)).called(1);
+    verify(
+      () => voices.last.updateBroadcastSettings(customBroadcast),
+    ).called(1);
   });
 }

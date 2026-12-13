@@ -6,8 +6,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:matrix/matrix.dart';
 import 'package:matrix_voice/core/client_manager.dart';
 import 'package:matrix_voice/features/settings/settings_page.dart';
+import 'package:matrix_voice/features/voice/broadcast_settings.dart';
 import 'package:matrix_voice/features/voice/ui/camera_settings_page.dart';
-import 'package:matrix_voice/features/voice/voice_media_settings.dart';
 import 'package:matrix_voice/features/voice/voice_providers.dart';
 import 'package:matrix_voice/l10n/generated/app_localizations.dart';
 import 'package:mocktail/mocktail.dart';
@@ -16,9 +16,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 class _MockClient extends Mock implements Client {}
 
 /// 保存済み設定を読まずに既定値を返す（カメラページは設定を watch するだけ）。
-class _FixedVoiceMediaSettingsNotifier extends VoiceMediaSettingsNotifier {
+class _FixedBroadcastSettingsNotifier extends BroadcastSettingsNotifier {
   @override
-  Future<VoiceMediaSettings> build() async => const VoiceMediaSettings();
+  Future<BroadcastSettings> build() async => const BroadcastSettings();
 }
 
 void main() {
@@ -53,8 +53,8 @@ void main() {
     final container = ProviderContainer(
       overrides: [
         clientProvider.overrideWithValue(client),
-        voiceMediaSettingsProvider.overrideWith(
-          _FixedVoiceMediaSettingsNotifier.new,
+        broadcastSettingsProvider.overrideWith(
+          _FixedBroadcastSettingsNotifier.new,
         ),
         voiceCameraUiSupportedProvider.overrideWithValue(cameraUiSupported),
       ],

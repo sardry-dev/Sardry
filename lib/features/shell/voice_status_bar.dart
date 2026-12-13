@@ -12,9 +12,9 @@ import '../../app/navigation.dart';
 import '../../app/theme.dart';
 import '../../app/widgets/mv_card.dart';
 import '../../core/client_manager.dart';
+import '../voice/audio_settings.dart';
 import '../voice/ptt_service.dart';
 import '../voice/ui/voice_settings_page.dart';
-import '../voice/voice_media_settings.dart';
 import '../voice/voice_models.dart';
 import '../voice/voice_providers.dart';
 
@@ -24,7 +24,7 @@ class VoiceStatusBar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final call = ref.watch(voiceCallStateProvider).value ?? const VoiceCallState();
-    final settings = ref.watch(voiceMediaSettingsProvider).value ?? const VoiceMediaSettings();
+    final settings = ref.watch(audioSettingsProvider).value ?? const AudioSettings();
     final controller = ref.read(voiceControllerProvider);
     final client = ref.watch(clientProvider);
     final l10n = context.l10n;

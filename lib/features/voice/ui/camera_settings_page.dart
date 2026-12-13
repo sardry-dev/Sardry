@@ -11,7 +11,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/l10n.dart';
 import '../../../app/theme.dart';
 import '../../../app/widgets/mv_card.dart';
-import '../voice_media_settings.dart';
+import '../broadcast_settings.dart';
 import '../voice_models.dart';
 import '../voice_providers.dart';
 import 'voice_settings_widgets.dart';
@@ -25,10 +25,10 @@ class CameraSettingsPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final settings =
-        ref.watch(voiceMediaSettingsProvider).value ?? const VoiceMediaSettings();
+        ref.watch(broadcastSettingsProvider).value ?? const BroadcastSettings();
 
-    void update(VoiceMediaSettings Function(VoiceMediaSettings) f) {
-      unawaited(ref.read(voiceMediaSettingsProvider.notifier).change(f));
+    void update(BroadcastSettings Function(BroadcastSettings) f) {
+      unawaited(ref.read(broadcastSettingsProvider.notifier).change(f));
     }
 
     final body = ListView(padding: const EdgeInsets.all(24), children: [

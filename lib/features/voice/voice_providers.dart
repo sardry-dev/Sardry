@@ -12,9 +12,10 @@ import 'package:matrix/matrix.dart';
 
 import '../../app/l10n.dart';
 import '../../core/client_manager.dart';
+import 'audio_settings.dart';
+import 'broadcast_settings.dart';
 import 'ptt_service.dart';
 import 'voice_controller.dart';
-import 'voice_media_settings.dart';
 import 'voice_models.dart';
 
 /// アプリ全体で 1 つの VoiceController。
@@ -79,21 +80,21 @@ final roomVoiceParticipantsProvider =
 });
 
 /// 音声設定（保存済みの値を読み込み、変更すると保存して VoiceController に反映する）。
-class VoiceMediaSettingsNotifier extends AsyncNotifier<VoiceMediaSettings> {
-  final _store = VoiceMediaSettingsStore();
+class AudioSettingsNotifier extends AsyncNotifier<AudioSettings> {
+  final _store = AudioSettingsStore();
 
   @override
-  Future<VoiceMediaSettings> build() async {
+  Future<AudioSettings> build() async {
     final s = await _store.load();
     await ref.read(voiceControllerProvider).updateSettings(s);
     return s;
   }
 
   Future<void> change(
-    VoiceMediaSettings Function(VoiceMediaSettings) change, {
+    AudioSettings Function(AudioSettings) change, {
     bool persist = true,
   }) async {
-    final next = change(state.value ?? const VoiceMediaSettings());
+    final next = change(state.value ?? const AudioSettings());
     state = AsyncData(next);
     if (persist) {
       await _store.save(next);
@@ -102,8 +103,38 @@ class VoiceMediaSettingsNotifier extends AsyncNotifier<VoiceMediaSettings> {
   }
 }
 
-final voiceMediaSettingsProvider =
-    AsyncNotifierProvider<VoiceMediaSettingsNotifier, VoiceMediaSettings>(VoiceMediaSettingsNotifier.new);
+final audioSettingsProvider =
+    AsyncNotifierProvider<AudioSettingsNotifier, AudioSettings>(AudioSettingsNotifier.new);
+
+/// 配信設定（カメラ・将来の画面共有。保存済みの値を読み込み、変更すると保存して
+/// VoiceController に反映する）。
+class BroadcastSettingsNotifier extends AsyncNotifier<BroadcastSettings> {
+  final _store = BroadcastSettingsStore();
+
+  @override
+  Future<BroadcastSettings> build() async {
+    final s = await _store.load();
+    await ref.read(voiceControllerProvider).updateBroadcastSettings(s);
+    return s;
+  }
+
+  Future<void> change(
+    BroadcastSettings Function(BroadcastSettings) change, {
+    bool persist = true,
+  }) async {
+    final next = change(state.value ?? const BroadcastSettings());
+    state = AsyncData(next);
+    if (persist) {
+      await _store.save(next);
+    }
+    await ref.read(voiceControllerProvider).updateBroadcastSettings(next);
+  }
+}
+
+final broadcastSettingsProvider =
+    AsyncNotifierProvider<BroadcastSettingsNotifier, BroadcastSettings>(
+      BroadcastSettingsNotifier.new,
+    );
 
 /// PTT のキー割り当て。音声設定が変わるたびに登録し直す。
 /// アプリのルートで watch しておく（voiceRuntimeProvider）。
@@ -113,11 +144,15 @@ final pttServiceProvider = Provider<PttService>((ref) {
   return service;
 });
 
-/// 音声まわりの常駐処理（設定の読み込み・VoiceController への反映と PTT の登録）。
+/// 音声・配信まわりの常駐処理（設定の読み込み・VoiceController への反映と PTT の登録）。
 final voiceRuntimeProvider = Provider<void>((ref) {
   final voice = ref.watch(voiceControllerProvider);
   final service = ref.watch(pttServiceProvider);
-  final settings = ref.watch(voiceMediaSettingsProvider).value;
+  final broadcast = ref.watch(broadcastSettingsProvider).value;
+  if (broadcast != null && voice.broadcastSettings != broadcast) {
+    unawaited(voice.updateBroadcastSettings(broadcast));
+  }
+  final settings = ref.watch(audioSettingsProvider).value;
   if (settings == null) return;
   if (voice.settings != settings) {
     unawaited(voice.updateSettings(settings));

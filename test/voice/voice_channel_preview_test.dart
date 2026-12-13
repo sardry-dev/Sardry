@@ -10,10 +10,11 @@ import 'package:matrix_voice/app/navigation.dart';
 import 'package:matrix_voice/core/client_manager.dart';
 import 'package:matrix_voice/features/shell/channel_sidebar.dart';
 import 'package:matrix_voice/features/spaces/space_tree.dart';
+import 'package:matrix_voice/features/voice/audio_settings.dart';
+import 'package:matrix_voice/features/voice/broadcast_settings.dart';
 import 'package:matrix_voice/features/voice/ui/participant_tile.dart';
 import 'package:matrix_voice/features/voice/ui/voice_channel_view.dart';
 import 'package:matrix_voice/features/voice/voice_controller.dart';
-import 'package:matrix_voice/features/voice/voice_media_settings.dart';
 import 'package:matrix_voice/features/voice/voice_models.dart';
 import 'package:matrix_voice/features/voice/voice_providers.dart';
 import 'package:matrix_voice/l10n/generated/app_localizations.dart';
@@ -26,10 +27,12 @@ class _MockRoom extends Mock implements Room {}
 
 class _MockVoiceController extends Mock implements VoiceController {}
 
-class _FixedVoiceMediaSettingsNotifier extends VoiceMediaSettingsNotifier {
+class _FixedAudioSettingsNotifier extends AudioSettingsNotifier {
   @override
-  Future<VoiceMediaSettings> build() async => const VoiceMediaSettings();
+  Future<AudioSettings> build() async => const AudioSettings();
 }
+
+class _FakeBroadcastSettings extends Fake implements BroadcastSettings {}
 
 void main() {
   const roomId = '!voice:example.org';
@@ -52,6 +55,7 @@ void main() {
   setUpAll(() {
     registerFallbackValue(const RoomId(roomId));
     registerFallbackValue(_MockRoom());
+    registerFallbackValue(_FakeBroadcastSettings());
   });
 
   setUp(() {
@@ -75,6 +79,9 @@ void main() {
     ).thenAnswer((_) async => SyncUpdate(nextBatch: ''));
     when(() => voiceController.join(any())).thenAnswer((_) async {});
     when(() => voiceController.leave()).thenAnswer((_) async {});
+    when(
+      () => voiceController.updateBroadcastSettings(any()),
+    ).thenAnswer((_) async {});
   });
 
   Future<ProviderContainer> pumpVoiceView(
@@ -94,7 +101,7 @@ void main() {
         voiceCallStateProvider.overrideWith((ref) => Stream.value(callState)),
         roomVoiceParticipantsProvider(roomId)
             .overrideWith((ref) => Stream.value(participants)),
-        voiceMediaSettingsProvider.overrideWith(_FixedVoiceMediaSettingsNotifier.new),
+        audioSettingsProvider.overrideWith(_FixedAudioSettingsNotifier.new),
       ],
     );
     addTearDown(container.dispose);

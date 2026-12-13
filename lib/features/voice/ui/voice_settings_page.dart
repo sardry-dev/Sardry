@@ -12,10 +12,10 @@ import '../../../app/theme.dart';
 import '../../../app/widgets/mv_card.dart';
 import '../../../platform/android_call_service.dart';
 import '../audio_backend.dart';
+import '../audio_settings.dart';
 import '../ptt_service.dart';
 import '../voice_controller.dart';
 import '../voice_error_format.dart';
-import '../voice_media_settings.dart';
 import '../voice_models.dart';
 import '../voice_providers.dart';
 import 'voice_settings_widgets.dart';
@@ -97,14 +97,14 @@ class _VoiceSettingsPageState extends ConsumerState<VoiceSettingsPage> with Widg
   }
 
   Future<void> _update(
-    VoiceMediaSettings Function(VoiceMediaSettings) f, {
+    AudioSettings Function(AudioSettings) f, {
     bool persist = true,
   }) =>
-      ref.read(voiceMediaSettingsProvider.notifier).change(f, persist: persist);
+      ref.read(audioSettingsProvider.notifier).change(f, persist: persist);
 
   @override
   Widget build(BuildContext context) {
-    final settings = ref.watch(voiceMediaSettingsProvider).value ?? const VoiceMediaSettings();
+    final settings = ref.watch(audioSettingsProvider).value ?? const AudioSettings();
     final inputs = _devices.where((d) => d.isInput).toList();
     final outputs = _devices.where((d) => !d.isInput).toList();
     final wide = MediaQuery.sizeOf(context).width >= 700;
