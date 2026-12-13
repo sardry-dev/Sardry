@@ -614,8 +614,12 @@ class _StreamVolumePopoverState extends State<_StreamVolumePopover> {
                 min: kMinParticipantVolume,
                 max: kMaxParticipantVolume,
                 value: _volume,
-                activeColor: boosted ? MvColors.warning : null,
-                onChanged: _muted ? null : _setVolume,
+                // ミュート中も音量は変えられる（#85）。解除したときにこの音量で鳴る。
+                // ミュート中であることが分かるよう、色だけ落とす。
+                activeColor: _muted
+                    ? MvColors.textMuted
+                    : (boosted ? MvColors.warning : null),
+                onChanged: _setVolume,
               ),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 6),
@@ -625,9 +629,7 @@ class _StreamVolumePopoverState extends State<_StreamVolumePopover> {
                     Text('0%', style: MvText.handle),
                     InkWell(
                       borderRadius: MvRadius.brSm,
-                      onTap: _muted
-                          ? null
-                          : () => _setVolume(kDefaultParticipantVolume),
+                      onTap: () => _setVolume(kDefaultParticipantVolume),
                       child: Tooltip(
                         message: context.l10n.voiceReset100,
                         child: Padding(
@@ -637,11 +639,9 @@ class _StreamVolumePopoverState extends State<_StreamVolumePopover> {
                           ),
                           child: Text(
                             '100%',
-                            style: _muted
-                                ? MvText.handle
-                                : MvText.handle.copyWith(
-                                    color: MvColors.textMuted,
-                                  ),
+                            style: MvText.handle.copyWith(
+                              color: MvColors.textMuted,
+                            ),
                           ),
                         ),
                       ),
