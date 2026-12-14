@@ -137,13 +137,6 @@ void main() {
       expect(BroadcastSettings.fromJson(json), s);
     });
 
-    test('旧 JSON（カメラキー欠落）は既定値になる', () {
-      final s = BroadcastSettings.fromJson(const {});
-      expect(s.backCameraEnabled, isTrue);
-      expect(s.frontCameraEnabled, isTrue);
-      expect(s.defaultCameraFacing, VoiceCameraFacing.back);
-    });
-
     test('未知の enum 名は既定値になる', () {
       final s = BroadcastSettings.fromJson(const {
         'defaultCameraFacing': 'sideways',

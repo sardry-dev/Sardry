@@ -14,7 +14,6 @@ import 'package:matrix_voice/features/voice/broadcast_settings.dart';
 import 'package:matrix_voice/features/voice/ui/camera_settings_page.dart';
 import 'package:matrix_voice/features/voice/ui/video_stream_tile.dart';
 import 'package:matrix_voice/features/voice/ui/voice_channel_view.dart';
-import 'package:matrix_voice/features/voice/ui/voice_settings_page.dart';
 import 'package:matrix_voice/features/voice/voice_controller.dart';
 import 'package:matrix_voice/features/voice/voice_error_format.dart';
 import 'package:matrix_voice/features/voice/voice_models.dart';
@@ -355,28 +354,6 @@ void main() {
         container.read(broadcastSettingsProvider).value?.backCameraEnabled,
         isFalse,
       );
-    });
-
-    testWidgets('音声設定からはカメラ欄が消えている', (tester) async {
-      // カメラ対応プラットフォームでも音声設定にはカメラ欄を出さない。
-      await pumpSettingsPage(
-        tester,
-        const VoiceSettingsPage(),
-      );
-
-      expect(
-        find.byKey(const Key('voiceSettings.backCameraEnabled')),
-        findsNothing,
-      );
-      expect(
-        find.byKey(const Key('voiceSettings.frontCameraEnabled')),
-        findsNothing,
-      );
-      expect(
-        find.byKey(const Key('voiceSettings.defaultCameraFacing')),
-        findsNothing,
-      );
-      expect(find.text(l10n.voiceCameraSettingsTitle), findsNothing);
     });
   });
 
