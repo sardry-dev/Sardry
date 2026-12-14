@@ -449,7 +449,7 @@ Android 実機の前面／背面カメラを LiveKit の `TrackSource.camera` �
   - 初期カメラ向きは既定リア。両方有効なときだけ通話中に切替できる（確認ダイアログ経由）。
   - 配信中に使用中のカメラを設定で無効化したら自動停止する。両方無効ならカメラボタンを無効化。
   - ローカルプレビューはフロントのみミラー、背面とリモートは正像。
-  - UI は Android のみ（判定は `voiceCameraUiSupportedProvider`）。非対応プラットフォームでは設定の「カメラ」節自体を出さない。制御ロジックはプラットフォーム非依存。
+  - UI は Android / iOS（判定は `voiceCameraUiSupportedProvider`）。非対応プラットフォームでは設定の「カメラ」節自体を出さない。制御ロジックはプラットフォーム非依存。
 - **バックグラウンド停止**: `AppLifecycleState.paused` でカメラだけを止め、音声通話と `microphone` 型 FGS は継続する。
   `inactive`（通知シェード・権限ダイアログ）では止めない。
 - **E2EE**: 既存の `MatrixKeyProvider` をそのまま使い、カメラの映像フレームも暗号化して配信する。

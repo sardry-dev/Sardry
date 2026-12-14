@@ -27,17 +27,18 @@ Future<void> initPlatformBeforeRun() async {
 
 /// アプリのライフサイクル変化でカメラ配信を自動停止すべきか。
 ///
-/// Android で完全にバックグラウンド（[AppLifecycleState.paused]）へ移行したときだけ
+/// Android / iOS で完全にバックグラウンド（[AppLifecycleState.paused]）へ移行したときだけ
 /// 止める。`inactive` は通知シェードや権限ダイアログの表示でも発火するため使わない。
 /// [cameraActive] は「配信中または開始処理中」を渡す（生成・権限ダイアログ・publish の
 /// 途中でバックグラウンドへ移っても公開されないようにするため）。
-/// 音声通話と `microphone` 型フォアグラウンドサービスはそのまま継続する。
+/// 音声通話（Android は `microphone` 型フォアグラウンドサービス、iOS は音声セッション）は
+/// そのまま継続する。
 @visibleForTesting
 bool shouldStopCameraOnLifecycle(
   AppLifecycleState state, {
-  required bool isAndroid,
+  required bool isMobile,
   required bool cameraActive,
-}) => isAndroid && state == AppLifecycleState.paused && cameraActive;
+}) => isMobile && state == AppLifecycleState.paused && cameraActive;
 
 /// デスクトップ終了時のクリーンアップ（通話退出・PTT 解除・通知停止・DB クローズ）。
 ///
@@ -162,7 +163,7 @@ class _PlatformIntegrationState extends ConsumerState<PlatformIntegration> with 
     if (mounted &&
         shouldStopCameraOnLifecycle(
           state,
-          isAndroid: Platform.isAndroid,
+          isMobile: Platform.isAndroid || Platform.isIOS,
           cameraActive:
               _voice.state.cameraEnabled || _voice.state.cameraBusy,
         )) {

@@ -1,6 +1,6 @@
 // カメラ設定（配信に使うリア／フロントカメラと初期の向き）。
 //
-// Android のみ意味がある設定だが、表示制御は SettingsPage 側で行い、
+// Android / iOS で意味がある設定だが、表示制御は SettingsPage 側で行い、
 // このウィジェット自体はプラットフォーム分岐を持たない。
 
 import 'dart:async';

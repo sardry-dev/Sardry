@@ -157,11 +157,11 @@ void main() {
   });
 
   group('shouldStopCameraOnLifecycle', () {
-    test('Android の paused でカメラ配信中なら停止する', () {
+    test('Android / iOS の paused でカメラ配信中なら停止する', () {
       expect(
         shouldStopCameraOnLifecycle(
           AppLifecycleState.paused,
-          isAndroid: true,
+          isMobile: true,
           cameraActive: true,
         ),
         isTrue,
@@ -178,7 +178,7 @@ void main() {
         expect(
           shouldStopCameraOnLifecycle(
             state,
-            isAndroid: true,
+            isMobile: true,
             cameraActive: true,
           ),
           isFalse,
@@ -191,18 +191,18 @@ void main() {
       expect(
         shouldStopCameraOnLifecycle(
           AppLifecycleState.paused,
-          isAndroid: true,
+          isMobile: true,
           cameraActive: false,
         ),
         isFalse,
       );
     });
 
-    test('Android 以外では停止しない', () {
+    test('モバイル以外では停止しない', () {
       expect(
         shouldStopCameraOnLifecycle(
           AppLifecycleState.paused,
-          isAndroid: false,
+          isMobile: false,
           cameraActive: true,
         ),
         isFalse,

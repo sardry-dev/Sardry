@@ -35,10 +35,10 @@ final voiceControllerProvider = Provider<VoiceController>((ref) {
 
 /// カメラ配信 UI（設定・通話ボタン）を表示するプラットフォームか。
 ///
-/// ウィジェット内で `Platform.isAndroid` を直接見るとテストできないため、
-/// このプロバイダー経由で判定する（テストでは override する）。
+/// ウィジェット内で `Platform.isAndroid` / `Platform.isIOS` を直接見ると
+/// テストできないため、このプロバイダー経由で判定する（テストでは override する）。
 final voiceCameraUiSupportedProvider =
-    Provider<bool>((_) => !kIsWeb && Platform.isAndroid);
+    Provider<bool>((_) => !kIsWeb && (Platform.isAndroid || Platform.isIOS));
 
 /// 自分の通話の状態。
 final voiceCallStateProvider = StreamProvider<VoiceCallState>((ref) async* {
