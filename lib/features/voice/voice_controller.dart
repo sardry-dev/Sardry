@@ -2814,9 +2814,18 @@ class VoiceController {
     if (track == null) return;
     // 設定が変わっていた場合の二重ガード（無効なカメラへは切り替えない）。
     if (!_broadcastSettings.isCameraFacingEnabled(next)) return;
+    // 退出・切断（_teardown）はカメラ操作の直列キューを待たずにトラックを解放する。
+    // await の後に世代とトラックの一致を確認し、古い操作は新しいストリームごと破棄する。
+    final gen = _generation;
+    bool isStale() =>
+        gen != _generation || !identical(_cameraTrack, track);
     try {
       await track.setCameraPosition(toLivekitCameraPosition(next));
     } on Object catch (e) {
+      if (isStale()) {
+        await _disposeCameraTrack(track);
+        return;
+      }
       // restartTrack は旧カメラを停止済みなので、旧向きへ戻せない場合は配信を止める。
       try {
         await track.setCameraPosition(
@@ -2826,7 +2835,15 @@ class VoiceController {
         await _stopLocalCamera();
         throw VoiceCameraException(VoiceCameraErrorCode.switchFailed, e);
       }
+      if (isStale()) {
+        await _disposeCameraTrack(track);
+        return;
+      }
       throw VoiceCameraException(VoiceCameraErrorCode.switchFailed, e);
+    }
+    if (isStale()) {
+      await _disposeCameraTrack(track);
+      return;
     }
     // 切替待ちの間に切替先が設定で無効化された場合、そのカメラで配信を続けない。
     // （切替中は _cameraFacing が旧向きのため、_applyBroadcastSettings の自動停止では拾えない）

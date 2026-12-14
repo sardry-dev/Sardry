@@ -690,6 +690,47 @@ void main() {
       verify(() => track.dispose()).called(1);
     });
 
+    test('切替中に退出したら、切替後のカメラストリームも解放する', () async {
+      final track = cameraTrack();
+      stubSwitchableTrack(track);
+      final vc = createController(
+        factory: (options) => defaultFactory(options, track: track),
+      );
+      addTearDown(vc.dispose);
+      vc.debugAttachLkRoomForCameraTest(room);
+      when(
+        () => participant.publishVideoTrack(
+          any(),
+          publishOptions: any(named: 'publishOptions'),
+        ),
+      ).thenAnswer((_) async => publication);
+
+      final started = Completer<void>();
+      final gate = Completer<void>();
+      when(() => track.restartTrack(any())).thenAnswer((invocation) async {
+        final options =
+            invocation.positionalArguments.first as lk.CameraCaptureOptions;
+        if (options.cameraPosition == lk.CameraPosition.front) {
+          if (!started.isCompleted) started.complete();
+          // getUserMedia の完了待ちの間に退出する。
+          await gate.future;
+        }
+      });
+
+      await vc.setCameraEnabled(true);
+      final switching = vc.switchCamera();
+      await started.future;
+
+      await vc.leave();
+      gate.complete();
+      await switching;
+
+      expect(vc.state.cameraEnabled, isFalse);
+      // teardown と、await 後の古い操作の後片付けでそれぞれ解放する。
+      verify(() => track.stop()).called(2);
+      verify(() => track.dispose()).called(2);
+    });
+
     test('dispose で配信中のカメラトラックを stop/dispose する', () async {
       final track = cameraTrack();
       final vc = createController(
