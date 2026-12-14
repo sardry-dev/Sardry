@@ -1978,13 +1978,13 @@ abstract class AppLocalizations {
   /// No description provided for @voiceCameraSwitchConfirmToFront.
   ///
   /// In ja, this message translates to:
-  /// **'配信中の映像がリアカメラからフロントカメラに切り替わります。'**
+  /// **'配信中の映像がフロントカメラに切り替わります。'**
   String get voiceCameraSwitchConfirmToFront;
 
   /// No description provided for @voiceCameraSwitchConfirmToBack.
   ///
   /// In ja, this message translates to:
-  /// **'配信中の映像がフロントカメラからリアカメラに切り替わります。'**
+  /// **'配信中の映像がリアカメラに切り替わります。'**
   String get voiceCameraSwitchConfirmToBack;
 
   /// No description provided for @voiceCameraSwitchConfirmAction.

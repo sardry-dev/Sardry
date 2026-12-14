@@ -1073,11 +1073,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get voiceCameraSwitchConfirmTitle => 'カメラを切り替えますか？';
 
   @override
-  String get voiceCameraSwitchConfirmToFront =>
-      '配信中の映像がリアカメラからフロントカメラに切り替わります。';
+  String get voiceCameraSwitchConfirmToFront => '配信中の映像がフロントカメラに切り替わります。';
 
   @override
-  String get voiceCameraSwitchConfirmToBack => '配信中の映像がフロントカメラからリアカメラに切り替わります。';
+  String get voiceCameraSwitchConfirmToBack => '配信中の映像がリアカメラに切り替わります。';
 
   @override
   String get voiceCameraSwitchConfirmAction => '切り替える';
