@@ -453,4 +453,3 @@ Android 実機の前面／背面カメラを LiveKit の `TrackSource.camera` �
 - **バックグラウンド停止**: `AppLifecycleState.paused` でカメラだけを止め、音声通話と `microphone` 型 FGS は継続する。
   `inactive`（通知シェード・権限ダイアログ）では止めない。
 - **E2EE**: 既存の `MatrixKeyProvider` をそのまま使い、カメラの映像フレームも暗号化して配信する。
-- **レイアウト案**: `docs/design/mobile_camera_layout.svg`
