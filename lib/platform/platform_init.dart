@@ -158,7 +158,7 @@ class _PlatformIntegrationState extends ConsumerState<PlatformIntegration> with 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _appResumed = state == AppLifecycleState.resumed;
-    // Android でバックグラウンドへ移行したらカメラ配信だけを止める（音声通話は継続）。
+    // Android / iOS でバックグラウンドへ移行したらカメラ配信だけを止める（音声通話は継続）。
     // 生成〜publish の途中でも中断できるよう、開始処理中（cameraBusy）も対象にする。
     if (mounted &&
         shouldStopCameraOnLifecycle(

@@ -432,7 +432,7 @@ matrix.org のテスト用アカウントが **2つ** 必要です（登録時�
 
 ## スマートフォン カメラ配信（追補）
 
-Android 実機の前面／背面カメラを LiveKit の `TrackSource.camera` として配信する。
+Android / iOS 実機の前面／背面カメラを LiveKit の `TrackSource.camera` として配信する（現状のリリース対象は Android）。
 
 - **対象ファイル**: `lib/features/voice/voice_controller.dart`（カメラの開始・停止・切替）、
   `lib/features/voice/voice_models.dart`（`VoiceCameraFacing` / `isLocal` / `cameraEnabled` など）、
