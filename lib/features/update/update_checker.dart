@@ -1,6 +1,6 @@
 // Releases の `nightly` に、いま動いているものより新しいビルドがあるかを確かめる。
 //
-// main に push されるたびに CI（.github/workflows/nightly.yaml の publish-nightly）が
+// main に push されるたびに CI（.github/workflows/build-nightly.yaml の publish-nightly）が
 // プレリリース `nightly` を差し替え、成果物と一緒に nightly.json を置く。
 //
 //   {"version": "2026.12.17+1234", "build": 1234, "commit": "<sha>", "title": "<コミットの 1 行目>", "created_at": "..."}

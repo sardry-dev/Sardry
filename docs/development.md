@@ -132,11 +132,11 @@ GitHub Actions のワークフローは用途別に 3 つあります。
 
 | ワークフロー | トリガー | 内容 |
 | --- | --- | --- |
-| [`debug.yaml`](../.github/workflows/debug.yaml) | Pull Request・手動 | チェックとデバッグビルド（成果物は `sardry-debug-*`）。GitHub Release は作りません。 |
-| [`nightly.yaml`](../.github/workflows/nightly.yaml) | `main` への push・手動 | チェックと Nightly ビルド（成果物は `sardry-nightly-*`）。`main` への push で `nightly` リリースを差し替えます。 |
-| [`release.yaml`](../.github/workflows/release.yaml) | 手動 | プレースホルダー（リリースビルドは未実装）。 |
+| [`build-debug.yaml`](../.github/workflows/build-debug.yaml) | Pull Request・手動 | チェックとデバッグビルド（成果物は `sardry-debug-*`）。GitHub Release は作りません。 |
+| [`build-nightly.yaml`](../.github/workflows/build-nightly.yaml) | `main` への push・手動 | チェックと Nightly ビルド（成果物は `sardry-nightly-*`）。`main` への push で `nightly` リリースを差し替えます。 |
+| [`build-release.yaml`](../.github/workflows/build-release.yaml) | 手動 | プレースホルダー（リリースビルドは未実装）。 |
 
-### デバッグビルド（debug.yaml）
+### デバッグビルド（build-debug.yaml）
 
 - `analyze-test` で `dart format` の整形チェック・`flutter analyze`・`flutter test`・統合テスト（xvfb）を実行します。
 - `build-linux`・`build-android`・`build-windows` がそれぞれ `--debug` でビルドします。Linux は `sardry-debug-linux-x64`、Android は `sardry-debug-android`、Windows は `sardry-debug-windows-x64` の成果物をアップロードします。
@@ -144,7 +144,7 @@ GitHub Actions のワークフローは用途別に 3 つあります。
 - コミット数を数えず、バージョンは `pubspec.yaml` の値（現在 `1.0.0+1`）をそのまま使います。`--build-name` / `--build-number` は渡さず、表示用に `pubspec.yaml` の値を `MV_BUILD_VERSION_NAME` として埋め込みます。
 - `MV_BUILD_CHANNEL=debug`・`MV_APP_NAME=Sardry Debug` を渡すため、デバッグビルドは更新の確認も通知もしません。
 
-### Nightly ビルド（nightly.yaml）
+### Nightly ビルド（build-nightly.yaml）
 
 - `main` に push されるたびに、Linux・Android・Windows 向けに Nightly をビルドし、GitHub Releases の [`nightly`](https://github.com/shiroha-a/niboshi/releases/tag/nightly)（プレリリース）を差し替えます。ダウンロードに GitHub のログインは要りません。
 - `analyze-test` の内容はデバッグビルドと同じです。それが通ると各ビルドジョブが並行して動き、最後に `publish-nightly` が成果物を集めて `nightly` リリースを差し替えます。

@@ -1,4 +1,4 @@
-name: debug
+name: build-debug
 
 on:
   pull_request:
