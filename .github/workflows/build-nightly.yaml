@@ -79,11 +79,11 @@ jobs:
           cache: true
       - run: flutter build linux --release --build-name=${{ env.MV_BUILD_DATE }} --build-number=${{ env.MV_BUILD_NUMBER }} --dart-define=MV_BUILD_CHANNEL=nightly "--dart-define=MV_APP_NAME=Sardry Nightly" --dart-define=MV_BUILD_VERSION_NAME=${{ env.MV_BUILD_VERSION_NAME }} --dart-define=MV_BUILD_NUMBER=${{ env.MV_BUILD_NUMBER }} --dart-define=MV_BUILD_SHA=${{ github.sha }} --dart-define=MV_BUILD_REPO=${{ github.repository }}
       - name: tar.gz を作成
-        run: tar -C build/linux/x64/release/bundle -czf sardry-nightly-linux-x64.tar.gz .
+        run: tar -C build/linux/x64/release/bundle -czf "sardry-v${MV_BUILD_VERSION_NAME}-linux-x64.tar.gz" .
       - uses: actions/upload-artifact@v4
         with:
           name: sardry-nightly-linux-x64
-          path: sardry-nightly-linux-x64.tar.gz
+          path: sardry-v${{ env.MV_BUILD_VERSION_NAME }}-linux-x64.tar.gz
 
   build-android:
     needs: [analyze-test, prepare]
@@ -207,11 +207,11 @@ jobs:
       - run: flutter build windows --release --build-name=${{ env.MV_BUILD_DATE }} --build-number=${{ env.MV_BUILD_NUMBER }} --dart-define=MV_BUILD_CHANNEL=nightly "--dart-define=MV_APP_NAME=Sardry Nightly" --dart-define=MV_BUILD_VERSION_NAME=${{ env.MV_BUILD_VERSION_NAME }} --dart-define=MV_BUILD_NUMBER=${{ env.MV_BUILD_NUMBER }} --dart-define=MV_BUILD_SHA=${{ github.sha }} --dart-define=MV_BUILD_REPO=${{ github.repository }}
       - name: zip を作成
         shell: pwsh
-        run: Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath sardry-nightly-windows-x64.zip
+        run: Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath "sardry-v${env:MV_BUILD_VERSION_NAME}-windows-x64.zip"
       - uses: actions/upload-artifact@v4
         with:
           name: sardry-nightly-windows-x64
-          path: sardry-nightly-windows-x64.zip
+          path: sardry-v${{ env.MV_BUILD_VERSION_NAME }}-windows-x64.zip
 
   # main に push されたら、ビルドした成果物で Releases の `nightly`（プレリリース）を差し替える。
   # アプリのアップデーターは `nightly` の nightly.json を見て新しいビルドを知らせる。

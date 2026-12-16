@@ -74,7 +74,11 @@ flutter build apk --release --flavor nightly --split-per-abi \
 # → build/app/outputs/flutter-apk/
 ```
 
-CI では Android の APK ファイル名にバージョンを含めて `app-v<version>-<abi>.apk`（ABI 分割なしは `app-v<version>.apk`）にリネームしてからアップロードします。例: `app-v2026.12.17+123-arm64-v8a.apk`、デバッグは `app-v1.0.0+1.apk`。
+CI では成果物のファイル名にバージョンを含めます。
+
+- Android APK: `app-v<version>-<abi>.apk`（ABI 分割なしは `app-v<version>.apk`）。例: `app-v2026.12.17+123-arm64-v8a.apk`、デバッグは `app-v1.0.0+1.apk`
+- Linux: `sardry-v<version>-linux-x64.tar.gz`。例: `sardry-v2026.12.17+123-linux-x64.tar.gz`
+- Windows: `sardry-v<version>-windows-x64.zip`。例: `sardry-v2026.12.17+123-windows-x64.zip`
 
 ### リリース署名
 
@@ -143,7 +147,7 @@ GitHub Actions のワークフローは用途別に 3 つあります。
 ### デバッグビルド（build-debug.yaml）
 
 - `analyze-test` で `dart format` の整形チェック・`flutter analyze`・`flutter test`・統合テスト（xvfb）を実行します。
-- `build-linux`・`build-android`・`build-windows` がそれぞれ `--debug` でビルドします。Linux は `sardry-debug-linux-x64`、Android は `sardry-debug-android`、Windows は `sardry-debug-windows-x64` の成果物をアップロードします。
+- `build-linux`・`build-android`・`build-windows` がそれぞれ `--debug` でビルドします。Artifact 名は Linux が `sardry-debug-linux-x64`、Android が `sardry-debug-android`、Windows が `sardry-debug-windows-x64` です。中身のファイル名にはバージョンが入ります（Linux は `sardry-v<version>-linux-x64.tar.gz`、Android は `app-v<version>.apk`、Windows は `sardry-v<version>-windows-x64.zip`）。
 - Android は `--flavor prod` のデバッグビルドで、リリース鍵は使いません。APK は `app-v<version>.apk`（例: `app-v1.0.0+1.apk`）にリネームしてアップロードします。
 - コミット数を数えず、バージョンは `pubspec.yaml` の値（現在 `1.0.0+1`）をそのまま使います。`--build-name` / `--build-number` は渡さず、表示用に `pubspec.yaml` の値を `MV_BUILD_VERSION_NAME` として埋め込みます。
 - `MV_BUILD_CHANNEL=debug`・`MV_APP_NAME=Sardry Debug` を渡すため、デバッグビルドは更新の確認も通知もしません。
@@ -152,7 +156,7 @@ GitHub Actions のワークフローは用途別に 3 つあります。
 
 - `main` に push されるたびに、Linux・Android・Windows 向けに Nightly をビルドし、GitHub Releases の [`nightly`](https://github.com/shiroha-a/niboshi/releases/tag/nightly)（プレリリース）を差し替えます。ダウンロードに GitHub のログインは要りません。
 - `analyze-test` の内容はデバッグビルドと同じです。それが通ると各ビルドジョブが並行して動き、最後に `publish-nightly` が成果物を集めて `nightly` リリースを差し替えます。
-- Linux は `sardry-nightly-linux-x64`、Android は `sardry-nightly-android`、Windows は `sardry-nightly-windows-x64` の成果物をアップロードします。Android は `--flavor nightly --split-per-abi` のリリースビルドで、既存のリリース鍵で署名・検証します。APK は `app-v<version>-<abi>.apk`（例: `app-v2026.12.17+123-arm64-v8a.apk`）にリネームしてアップロードします。
+- Artifact 名は Linux が `sardry-nightly-linux-x64`、Android が `sardry-nightly-android`、Windows が `sardry-nightly-windows-x64` です。Android は `--flavor nightly --split-per-abi` のリリースビルドで、既存のリリース鍵で署名・検証します。中身のファイル名にはバージョンが入ります（Linux は `sardry-v<version>-linux-x64.tar.gz`、Android は `app-v<version>-<abi>.apk`、Windows は `sardry-v<version>-windows-x64.zip`）。
 
 ### バージョンとビルド番号
 
