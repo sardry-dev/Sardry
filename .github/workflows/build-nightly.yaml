@@ -50,7 +50,7 @@ jobs:
         id: version
         shell: bash
         run: |
-          build_date="$(date -u +%Y.%m.%d)"
+          build_date="$(TZ=Asia/Tokyo date +%Y.%m.%d)"
           build_number="$(git rev-list --count HEAD)"
           echo "build_date=$build_date" >> "$GITHUB_OUTPUT"
           echo "build_number=$build_number" >> "$GITHUB_OUTPUT"

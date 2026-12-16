@@ -153,7 +153,7 @@ GitHub Actions のワークフローは用途別に 3 つあります。
 ### バージョンとビルド番号
 
 - コミット数をビルド番号として使うのは Nightly だけです。
-  - `build-name` は UTC の日付 `YYYY.MM.DD`（`date -u +%Y.%m.%d`）
+  - `build-name` は JST（Asia/Tokyo）の日付 `YYYY.MM.DD`（`TZ=Asia/Tokyo date +%Y.%m.%d`）
   - `build-number` は `git rev-list --count HEAD`
   - バージョン文字列は `YYYY.MM.DD+<コミット数>`
 - `prepare` ジョブが履歴をすべて取得して（`fetch-depth: 0`）日付とコミット数を 1 回だけ計算し、各ビルドジョブと `publish-nightly` で共有します。
