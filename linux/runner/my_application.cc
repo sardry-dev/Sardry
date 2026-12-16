@@ -4,6 +4,13 @@
 
 #include "flutter/generated_plugin_registrant.h"
 
+#ifndef APPLICATION_ID
+#define APPLICATION_ID "com.tomadoi.app.sardry"
+#endif
+#ifndef APPLICATION_NAME
+#define APPLICATION_NAME "Sardry"
+#endif
+
 struct _MyApplication {
   GtkApplication parent_instance;
   char** dart_entrypoint_arguments;
@@ -59,7 +66,7 @@ static void my_application_activate(GApplication* application) {
   // gtk_header_bar_set_show_close_button(header_bar, TRUE);
   // gtk_window_set_titlebar(window, GTK_WIDGET(header_bar));
 
-  gtk_window_set_title(window, "Matrix Voice");
+  gtk_window_set_title(window, APPLICATION_NAME);
 
   g_autoptr(FlDartProject) project = fl_dart_project_new();
   fl_dart_project_set_dart_entrypoint_arguments(

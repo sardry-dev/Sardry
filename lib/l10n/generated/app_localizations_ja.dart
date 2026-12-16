@@ -1664,7 +1664,7 @@ class AppLocalizationsJa extends AppLocalizations {
       'GitHub Releases の Nightly ビルドを確かめて、新しければ知らせます';
 
   @override
-  String get settingsUpdateStatusDevBuild => '手元でビルドしたアプリなので、新しいビルドは確かめません。';
+  String get settingsUpdateStatusDevBuild => 'Nightly ビルドではないため、新しいビルドは確かめません。';
 
   @override
   String get settingsUpdateStatusDisabled => '新しいビルドを確かめない設定になっています。';

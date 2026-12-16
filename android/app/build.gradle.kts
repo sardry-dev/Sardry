@@ -47,7 +47,7 @@ if (releaseSigningValues.any { it.second != null }) {
 }
 
 android {
-    namespace = "dev.ast.matrixvoice"
+    namespace = "com.tomadoi.app.sardry"
     // flutter_local_notifications / androidx.core が API 37 以上を要求する
     compileSdk = maxOf(flutter.compileSdkVersion, 37)
     ndkVersion = flutter.ndkVersion
@@ -60,7 +60,9 @@ android {
     }
 
     defaultConfig {
-        applicationId = "dev.ast.matrixvoice"
+        applicationId = "com.tomadoi.app.sardry"
+        // マニフェストの android:label をチャンネルごとに切り替える。
+        manifestPlaceholders["appLabel"] = "Sardry"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         // livekit_client / flutter_webrtc の要件
@@ -72,6 +74,21 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+    }
+
+    flavorDimensions += "channel"
+    productFlavors {
+        // 配布用（リリース）ビルド。ID は com.tomadoi.app.sardry。
+        create("prod") {
+            dimension = "channel"
+            manifestPlaceholders["appLabel"] = "Sardry"
+        }
+        // Nightly ビルド。ID は com.tomadoi.app.sardry.nightly。
+        create("nightly") {
+            dimension = "channel"
+            applicationIdSuffix = ".nightly"
+            manifestPlaceholders["appLabel"] = "Sardry Nightly"
+        }
     }
 
     signingConfigs {
@@ -87,6 +104,11 @@ android {
     }
 
     buildTypes {
+        debug {
+            // デバッグビルド。ID は com.tomadoi.app.sardry.debug（prod フレーバー時）。
+            applicationIdSuffix = ".debug"
+            manifestPlaceholders["appLabel"] = "Sardry Debug"
+        }
         release {
             val releaseSigningConfig = signingConfigs.findByName("release")
             if (releaseSigningConfig != null) {

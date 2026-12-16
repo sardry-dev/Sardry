@@ -9,6 +9,12 @@ import 'package:matrix_voice/l10n/generated/app_localizations.dart';
 void main() {
   final l10n = lookupAppLocalizations(const Locale('ja'));
 
+  test('アプリ名とパッケージ ID は Sardry', () {
+    expect(AppConfig.appName, 'Sardry');
+    expect(AppConfig.clientName, 'Sardry');
+    expect(AppConfig.packageId, 'com.tomadoi.app.sardry');
+  });
+
   test('トレイの文言が従来どおり', () {
     expect(
       l10n.trayTooltipInCall(AppConfig.appName, 'room'),

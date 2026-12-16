@@ -5,6 +5,14 @@
 #include "flutter_window.h"
 #include "utils.h"
 
+#ifndef APPLICATION_NAME
+#ifdef _DEBUG
+#define APPLICATION_NAME L"Sardry Debug"
+#else
+#define APPLICATION_NAME L"Sardry"
+#endif
+#endif
+
 int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
                       _In_ wchar_t *command_line, _In_ int show_command) {
   // Attach to console when present (e.g., 'flutter run') or create a
@@ -27,7 +35,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   FlutterWindow window(project);
   Win32Window::Point origin(10, 10);
   Win32Window::Size size(1280, 720);
-  if (!window.Create(L"Matrix Voice", origin, size)) {
+  if (!window.Create(APPLICATION_NAME, origin, size)) {
     return EXIT_FAILURE;
   }
   window.SetQuitOnClose(true);
