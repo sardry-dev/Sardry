@@ -1,15 +1,24 @@
 // アプリ全体の定数。
 
 abstract final class AppConfig {
-  /// チャンネルごとの表示名（CI は --dart-define=MV_APP_NAME で上書きする）。
-  static const appName = String.fromEnvironment(
-    'MV_APP_NAME',
-    defaultValue: 'Sardry',
-  );
-  static const clientName = appName;
-  static const packageId = 'com.tomadoi.app.sardry';
-
+  static const _envAppName = String.fromEnvironment('MV_APP_NAME');
   static const _buildChannel = String.fromEnvironment('MV_BUILD_CHANNEL');
+
+  /// チャンネルごとの表示名。
+  ///
+  /// `MV_APP_NAME` が指定されていればそれを優先し、無ければ `MV_BUILD_CHANNEL`
+  /// から決める（未指定は `Sardry`）。
+  static String get appName {
+    if (_envAppName.isNotEmpty) return _envAppName;
+    return switch (_buildChannel.trim().toLowerCase()) {
+      'nightly' => 'Sardry Nightly',
+      'debug' => 'Sardry Debug',
+      _ => 'Sardry',
+    };
+  }
+
+  static String get clientName => appName;
+  static const packageId = 'com.tomadoi.app.sardry';
 
   /// Windows の通知など、チャンネルごとに分けたい ID。
   static String get channelPackageId => switch (_buildChannel) {

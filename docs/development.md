@@ -19,13 +19,13 @@ flutter run -d linux --dart-define=MV_BUILD_CHANNEL=debug "--dart-define=MV_APP_
 
 ## ビルドチャンネルとアプリ ID
 
-表示名・アプリ ID・成果物名はビルドチャンネルごとに分かれています。デスクトップでは環境変数 `SARDRY_CHANNEL`（`release` / `nightly` / `debug`）でネイティブ側の表示名とアプリ ID を切り替え、Dart 側には `--dart-define=MV_BUILD_CHANNEL=...` と `--dart-define=MV_APP_NAME=...` を渡します。未指定の場合は Linux では `CMAKE_BUILD_TYPE` が `Debug` なら `debug`、それ以外は `release` です。Windows のマルチ構成ジェネレーターでは未指定時にビルド構成が `Debug` なら debug、それ以外は release になります。
+表示名・アプリ ID・成果物名はビルドチャンネルごとに分かれています。デスクトップでは環境変数 `SARDRY_CHANNEL`（`release` / `nightly` / `debug`）でネイティブ側の表示名とアプリ ID を切り替え、Dart 側には `--dart-define=MV_BUILD_CHANNEL=...` を渡します（表示名は `MV_BUILD_CHANNEL` から決まりますが、`--dart-define=MV_APP_NAME=...` で上書きもできます）。未指定の場合は Linux では `CMAKE_BUILD_TYPE` が `Debug` なら `debug`、それ以外は `release` です。Windows のマルチ構成ジェネレーターでは未指定時にビルド構成が `Debug` なら debug、それ以外は release になります。
 
 | チャンネル | 表示名 | アプリ ID | 成果物名 |
 | --- | --- | --- | --- |
 | release | `Sardry` | `com.tomadoi.app.sardry` | `sardry` |
 | nightly | `Sardry Nightly` | `com.tomadoi.app.sardry.nightly` | `sardry-nightly-*` |
-| debug | `Sardry Debug` | `com.tomadoi.app.sardry.debug` | `sardry-debug-*` |
+| debug | `Sardry Debug` | `com.tomadoi.app.sardry.debug` | `sardry-pr-*` |
 
 Linux / Windows の実行ファイル名は Flutter ツールとの互換性のため全チャンネル `sardry`（Windows は `sardry.exe`）で固定です。チャンネルの区別はアプリ ID・表示名・成果物名で行います。
 
@@ -57,11 +57,24 @@ SARDRY_CHANNEL=nightly flutter build linux --release \
 Android SDK Platform 37（`compileSdk`）、JDK 17、NDK が必要です。Rust のターゲットも追加します:
 `rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android`
 
-Android には `prod`（リリース用）と `nightly` の 2 つのプロダクトフレーバーがあります。デバッグビルドはビルド種別のサフィックスで ID が `.debug` になり、表示名は `Sardry Debug` です。
+Android には `prod`（リリース用）、`nightly`、`debug`（PR／デバッグチャンネル用）の 3 つのプロダクトフレーバーがあります。`debug` フレーバーはアプリ ID が `.debug` になり、表示名は `Sardry Debug` です。ローカル開発用のデバッグビルドは `prod` フレーバーと debug ビルド種別の組み合わせでも作成でき、ビルド種別のサフィックスで ID が `.debug` になります。
+
+フレーバーを追加しているため、Android では `--flavor` の指定が必須です。`flutter run` や `flutter build apk` を `--flavor` なしで実行すると Flutter が APK を見つけられず失敗します。`default-flavor` は Linux / Windows のビルド出力パスにも影響するため設定していません。
 
 ```sh
-# デバッグ（ID: com.tomadoi.app.sardry.debug、表示名: Sardry Debug）
+# 端末で開発用に起動（--flavor 必須）
+flutter run -d <device> --flavor prod \
+  --dart-define=MV_BUILD_CHANNEL=debug
+```
+
+```sh
+# ローカル開発用デバッグビルド（ID: com.tomadoi.app.sardry.debug、表示名: Sardry Debug）
 flutter build apk --debug --flavor prod \
+  --dart-define=MV_BUILD_CHANNEL=debug "--dart-define=MV_APP_NAME=Sardry Debug"
+
+# PR／デバッグチャンネルのリリースビルド（ID: com.tomadoi.app.sardry.debug、表示名: Sardry Debug）
+# SARDRY_CHANNEL=debug を指定すると、リリース鍵が設定されていてもデバッグ鍵で署名されます
+SARDRY_CHANNEL=debug flutter build apk --release --flavor debug --split-per-abi \
   --dart-define=MV_BUILD_CHANNEL=debug "--dart-define=MV_APP_NAME=Sardry Debug"
 
 # リリース（ID: com.tomadoi.app.sardry、表示名: Sardry）
@@ -76,7 +89,7 @@ flutter build apk --release --flavor nightly --split-per-abi \
 
 CI では成果物のファイル名にバージョンを含めます。
 
-- Android APK: `app-v<version>-<abi>.apk`（ABI 分割なしは `app-v<version>.apk`）。例: `app-v2026.12.17+123-arm64-v8a.apk`、デバッグは `app-v1.0.0+1.apk`
+- Android APK: `sardry-v<version>-<abi>.apk`（ABI 分割なしは `sardry-v<version>.apk`）。例: `sardry-v2026.12.17+123-arm64-v8a.apk`、ABI 分割なしは `sardry-v1.0.0+1.apk`
 - Linux: `sardry-v<version>-linux-x64.tar.gz`。例: `sardry-v2026.12.17+123-linux-x64.tar.gz`
 - Windows: `sardry-v<version>-windows-x64.zip`。例: `sardry-v2026.12.17+123-windows-x64.zip`
 
@@ -140,23 +153,24 @@ GitHub Actions のワークフローは用途別に 3 つあります。
 
 | ワークフロー | トリガー | 内容 |
 | --- | --- | --- |
-| [`build-debug.yaml`](../.github/workflows/build-debug.yaml) | Pull Request・手動 | チェックとデバッグビルド（成果物は `sardry-debug-*`）。GitHub Release は作りません。 |
+| [`build-pr.yaml`](../.github/workflows/build-pr.yaml) | Pull Request・手動 | チェックと PR ビルド（成果物は `sardry-pr-*`）。GitHub Release は作りません。 |
 | [`build-nightly.yaml`](../.github/workflows/build-nightly.yaml) | `main` への push・手動 | チェックと Nightly ビルド（成果物は `sardry-nightly-*`）。`main` への push で `nightly` リリースを差し替えます。 |
 | [`build-release.yaml`](../.github/workflows/build-release.yaml) | 手動 | プレースホルダー（リリースビルドは未実装）。 |
 
-### デバッグビルド（build-debug.yaml）
+### PR ビルド（build-pr.yaml）
 
 - `analyze-test` で `dart format` の整形チェック・`flutter analyze`・`flutter test`・統合テスト（xvfb）を実行します。
-- `build-linux`・`build-android`・`build-windows` がそれぞれ `--debug` でビルドします。Artifact 名は Linux が `sardry-debug-linux-x64`、Android が `sardry-debug-android`、Windows が `sardry-debug-windows-x64` です。中身のファイル名にはバージョンが入ります（Linux は `sardry-v<version>-linux-x64.tar.gz`、Android は `app-v<version>.apk`、Windows は `sardry-v<version>-windows-x64.zip`）。
-- Android は `--flavor prod` のデバッグビルドで、リリース鍵は使いません。APK は `app-v<version>.apk`（例: `app-v1.0.0+1.apk`）にリネームしてアップロードします。
+- `build-linux`・`build-android`・`build-windows` がそれぞれ `--release` でビルドします。PR ビルドはデバッグモードではなく、デバッグチャンネルの識別情報（表示名 `Sardry Debug`、アプリ ID `com.tomadoi.app.sardry.debug`）を持つリリースビルドです。Android は `debug` フレーバーのリリースビルドをデバッグ鍵で署名します。リリース鍵は使いません。
+- Artifact 名は Linux が `sardry-pr-linux-x64`、Android が `sardry-pr-android`、Windows が `sardry-pr-windows-x64` です（Nightly の `sardry-nightly-*` と区別しています）。中身のファイル名にはバージョンが入ります（Linux は `sardry-v<version>-linux-x64.tar.gz`、Android は `sardry-v<version>-<abi>.apk`、Windows は `sardry-v<version>-windows-x64.zip`）。
+- Android は `--flavor debug --split-per-abi` のリリースビルドで、`SARDRY_CHANNEL=debug` によりリリース鍵が存在しても常にデバッグ鍵で署名します。APK は `sardry-v<version>-<abi>.apk` にリネームしてアップロードします。
 - コミット数を数えず、バージョンは `pubspec.yaml` の値（現在 `1.0.0+1`）をそのまま使います。`--build-name` / `--build-number` は渡さず、表示用に `pubspec.yaml` の値を `MV_BUILD_VERSION_NAME` として埋め込みます。
-- `MV_BUILD_CHANNEL=debug`・`MV_APP_NAME=Sardry Debug` を渡すため、デバッグビルドは更新の確認も通知もしません。
+- `MV_BUILD_CHANNEL=debug`・`MV_APP_NAME=Sardry Debug` を渡すため、PR ビルドは更新の確認も通知もしません。
 
 ### Nightly ビルド（build-nightly.yaml）
 
 - `main` に push されるたびに、Linux・Android・Windows 向けに Nightly をビルドし、GitHub Releases の [`nightly`](https://github.com/shiroha-a/niboshi/releases/tag/nightly)（プレリリース）を差し替えます。ダウンロードに GitHub のログインは要りません。
-- `analyze-test` の内容はデバッグビルドと同じです。それが通ると各ビルドジョブが並行して動き、最後に `publish-nightly` が成果物を集めて `nightly` リリースを差し替えます。
-- Artifact 名は Linux が `sardry-nightly-linux-x64`、Android が `sardry-nightly-android`、Windows が `sardry-nightly-windows-x64` です。Android は `--flavor nightly --split-per-abi` のリリースビルドで、既存のリリース鍵で署名・検証します。中身のファイル名にはバージョンが入ります（Linux は `sardry-v<version>-linux-x64.tar.gz`、Android は `app-v<version>-<abi>.apk`、Windows は `sardry-v<version>-windows-x64.zip`）。
+- `analyze-test` の内容は PR ビルドと同じです。それが通ると各ビルドジョブが並行して動き、最後に `publish-nightly` が成果物を集めて `nightly` リリースを差し替えます。
+- Artifact 名は Linux が `sardry-nightly-linux-x64`、Android が `sardry-nightly-android`、Windows が `sardry-nightly-windows-x64` です。Android は `--flavor nightly --split-per-abi` のリリースビルドで、既存のリリース鍵で署名・検証します。中身のファイル名にはバージョンが入ります（Linux は `sardry-v<version>-linux-x64.tar.gz`、Android は `sardry-v<version>-<abi>.apk`、Windows は `sardry-v<version>-windows-x64.zip`）。
 
 ### バージョンとビルド番号
 
@@ -165,7 +179,7 @@ GitHub Actions のワークフローは用途別に 3 つあります。
   - `build-number` は `git rev-list --count HEAD`
   - バージョン文字列は `YYYY.MM.DD+<コミット数>`
 - `prepare` ジョブが履歴をすべて取得して（`fetch-depth: 0`）日付とコミット数を 1 回だけ計算し、各ビルドジョブと `publish-nightly` で共有します。
-- デバッグビルド（と将来のリリースビルド）はコミット数を数えず、`pubspec.yaml` のバージョンをそのまま使います。
+- PR ビルド（と将来のリリースビルド）はコミット数を数えず、`pubspec.yaml` のバージョンをそのまま使います。
 
 ### nightly リリースの差し替え
 
@@ -182,12 +196,12 @@ CI はビルド情報を `--dart-define` で埋め込みます。Nightly は `--
 | --- | --- |
 | `MV_BUILD_CHANNEL` | ビルドチャンネル（`nightly` / `debug` / `release`。未指定は開発ビルド） |
 | `MV_APP_NAME` | 表示名（`Sardry` / `Sardry Nightly` / `Sardry Debug`） |
-| `MV_BUILD_VERSION_NAME` | バージョン名（Nightly は `YYYY.MM.DD+<コミット数>`、デバッグは `pubspec.yaml` の値） |
+| `MV_BUILD_VERSION_NAME` | バージョン名（Nightly は `YYYY.MM.DD+<コミット数>`、PR ビルド／デバッグは `pubspec.yaml` の値） |
 | `MV_BUILD_NUMBER` | ビルド番号（Nightly のみ。main のコミット数） |
 | `MV_BUILD_SHA` | ビルドしたコミットの SHA |
 | `MV_BUILD_REPO` | リポジトリ（`owner/name`） |
 
-更新の確認は `MV_BUILD_CHANNEL=nightly` のビルドだけで行います。手元で `flutter build` / `flutter run` したものは「開発ビルド」になり、デバッグビルドと同様に更新の確認はしません。フォークの CI でビルドしたものは、フォーク側のリポジトリの `nightly` を見ます。
+更新の確認は `MV_BUILD_CHANNEL=nightly` のビルドだけで行います。手元で `flutter build` / `flutter run` したものは「開発ビルド」になり、PR ビルドと同様に更新の確認はしません。フォークの CI でビルドしたものは、フォーク側のリポジトリの `nightly` を見ます。
 
 ## 関連ドキュメント
 

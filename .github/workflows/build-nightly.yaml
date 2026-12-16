@@ -143,7 +143,7 @@ jobs:
               *-armeabi-v7a-*) abi="-armeabi-v7a" ;;
               *-x86_64-*) abi="-x86_64" ;;
             esac
-            mv "$apk" "build/app/outputs/flutter-apk/app-v${version}${abi}.apk"
+            mv "$apk" "build/app/outputs/flutter-apk/sardry-v${version}${abi}.apk"
           done
           ls -l build/app/outputs/flutter-apk/*.apk
       - name: APK の署名を検証

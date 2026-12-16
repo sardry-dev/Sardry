@@ -34,7 +34,7 @@ Uri nightlyManifestUrl(String repository) => Uri.https(
 @immutable
 class RemoteBuild {
   const RemoteBuild({
-    required this.version,
+    this.version,
     required this.buildNumber,
     required this.commitSha,
     required this.pageUrl,
@@ -42,8 +42,8 @@ class RemoteBuild {
     this.createdAt,
   });
 
-  /// バージョン名（`YYYY.MM.DD+<コミット数>`）。
-  final String version;
+  /// バージョン名（`YYYY.MM.DD+<コミット数>`）。古い nightly.json には無いことがある。
+  final String? version;
 
   /// ビルド番号（main のコミット数）。
   final int buildNumber;
@@ -67,17 +67,11 @@ class RemoteBuild {
     final version = json['version'];
     final number = json['build'];
     final sha = json['commit'];
-    if (version is! String ||
-        version.isEmpty ||
-        number is! int ||
-        sha is! String ||
-        sha.isEmpty) {
-      return null;
-    }
+    if (number is! int || sha is! String || sha.isEmpty) return null;
     final title = json['title'];
     final created = json['created_at'];
     return RemoteBuild(
-      version: version,
+      version: version is String && version.isNotEmpty ? version : null,
       buildNumber: number,
       commitSha: sha,
       pageUrl: nightlyReleasePage(repository),

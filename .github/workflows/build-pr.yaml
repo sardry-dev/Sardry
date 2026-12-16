@@ -1,4 +1,4 @@
-name: build-debug
+name: build-pr
 
 on:
   pull_request:
@@ -56,12 +56,12 @@ jobs:
         with:
           flutter-version-file: .fvmrc
           cache: true
-      - run: flutter build linux --debug --dart-define=MV_BUILD_CHANNEL=debug "--dart-define=MV_APP_NAME=Sardry Debug" --dart-define=MV_BUILD_VERSION_NAME=${{ env.MV_BUILD_VERSION_NAME }} --dart-define=MV_BUILD_SHA=${{ github.sha }} --dart-define=MV_BUILD_REPO=${{ github.repository }}
+      - run: flutter build linux --release --dart-define=MV_BUILD_CHANNEL=debug "--dart-define=MV_APP_NAME=Sardry Debug" --dart-define=MV_BUILD_VERSION_NAME=${{ env.MV_BUILD_VERSION_NAME }} --dart-define=MV_BUILD_SHA=${{ github.sha }} --dart-define=MV_BUILD_REPO=${{ github.repository }}
       - name: tar.gz を作成
-        run: tar -C build/linux/x64/debug/bundle -czf "sardry-v${MV_BUILD_VERSION_NAME}-linux-x64.tar.gz" .
+        run: tar -C build/linux/x64/release/bundle -czf "sardry-v${MV_BUILD_VERSION_NAME}-linux-x64.tar.gz" .
       - uses: actions/upload-artifact@v4
         with:
-          name: sardry-debug-linux-x64
+          name: sardry-pr-linux-x64
           path: sardry-v${{ env.MV_BUILD_VERSION_NAME }}-linux-x64.tar.gz
 
   build-android:
@@ -92,7 +92,7 @@ jobs:
       - name: Android SDK の API 37 を導入
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" > /dev/null
       - name: APK をビルド
-        run: flutter build apk --debug --flavor prod --dart-define=MV_BUILD_CHANNEL=debug "--dart-define=MV_APP_NAME=Sardry Debug" --dart-define=MV_BUILD_VERSION_NAME=${{ env.MV_BUILD_VERSION_NAME }} --dart-define=MV_BUILD_SHA=${{ github.sha }} --dart-define=MV_BUILD_REPO=${{ github.repository }}
+        run: flutter build apk --release --flavor debug --split-per-abi --dart-define=MV_BUILD_CHANNEL=debug "--dart-define=MV_APP_NAME=Sardry Debug" --dart-define=MV_BUILD_VERSION_NAME=${{ env.MV_BUILD_VERSION_NAME }} --dart-define=MV_BUILD_SHA=${{ github.sha }} --dart-define=MV_BUILD_REPO=${{ github.repository }}
       - name: APK ファイル名にバージョンを含める
         shell: bash
         run: |
@@ -106,12 +106,12 @@ jobs:
               *-armeabi-v7a-*) abi="-armeabi-v7a" ;;
               *-x86_64-*) abi="-x86_64" ;;
             esac
-            mv "$apk" "build/app/outputs/flutter-apk/app-v${version}${abi}.apk"
+            mv "$apk" "build/app/outputs/flutter-apk/sardry-v${version}${abi}.apk"
           done
           ls -l build/app/outputs/flutter-apk/*.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: sardry-debug-android
+          name: sardry-pr-android
           path: build/app/outputs/flutter-apk/*.apk
 
   build-windows:
@@ -131,11 +131,11 @@ jobs:
         with:
           flutter-version-file: .fvmrc
           cache: true
-      - run: flutter build windows --debug --dart-define=MV_BUILD_CHANNEL=debug "--dart-define=MV_APP_NAME=Sardry Debug" --dart-define=MV_BUILD_VERSION_NAME=${{ env.MV_BUILD_VERSION_NAME }} --dart-define=MV_BUILD_SHA=${{ github.sha }} --dart-define=MV_BUILD_REPO=${{ github.repository }}
+      - run: flutter build windows --release --dart-define=MV_BUILD_CHANNEL=debug "--dart-define=MV_APP_NAME=Sardry Debug" --dart-define=MV_BUILD_VERSION_NAME=${{ env.MV_BUILD_VERSION_NAME }} --dart-define=MV_BUILD_SHA=${{ github.sha }} --dart-define=MV_BUILD_REPO=${{ github.repository }}
       - name: zip を作成
         shell: pwsh
-        run: Compress-Archive -Path build/windows/x64/runner/Debug/* -DestinationPath "sardry-v${env:MV_BUILD_VERSION_NAME}-windows-x64.zip"
+        run: Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath "sardry-v${env:MV_BUILD_VERSION_NAME}-windows-x64.zip"
       - uses: actions/upload-artifact@v4
         with:
-          name: sardry-debug-windows-x64
+          name: sardry-pr-windows-x64
           path: sardry-v${{ env.MV_BUILD_VERSION_NAME }}-windows-x64.zip

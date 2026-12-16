@@ -150,28 +150,31 @@ void main() {
       expect(b.createdAt, DateTime.utc(2026, 12, 13, 8));
     });
 
+    test('version は任意で、欠けていても・不正でも無視する', () {
+      final missing = RemoteBuild.fromManifest(
+        {..._manifest()}..remove('version'),
+        repository: _repo,
+      );
+      expect(missing, isNotNull);
+      expect(missing!.version, isNull);
+      expect(missing.buildNumber, 120);
+
+      final invalidType = RemoteBuild.fromManifest({
+        ..._manifest(),
+        'version': 120,
+      }, repository: _repo);
+      expect(invalidType, isNotNull);
+      expect(invalidType!.version, isNull);
+
+      final empty = RemoteBuild.fromManifest({
+        ..._manifest(),
+        'version': '',
+      }, repository: _repo);
+      expect(empty, isNotNull);
+      expect(empty!.version, isNull);
+    });
+
     test('欠けた値・型の違う値は使わない', () {
-      expect(
-        RemoteBuild.fromManifest({
-          ..._manifest(),
-          'version': 120,
-        }, repository: _repo),
-        isNull,
-      );
-      expect(
-        RemoteBuild.fromManifest({
-          ..._manifest(),
-          'version': '',
-        }, repository: _repo),
-        isNull,
-      );
-      expect(
-        RemoteBuild.fromManifest(
-          {..._manifest()}..remove('version'),
-          repository: _repo,
-        ),
-        isNull,
-      );
       expect(
         RemoteBuild.fromManifest({
           ..._manifest(),

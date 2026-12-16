@@ -1,6 +1,6 @@
 // このアプリがどのビルドか（CI が --dart-define で埋め込む）。
 //
-// GitHub Actions のビルドでは .github/workflows/build-debug.yaml / build-nightly.yaml が次を渡す。
+// GitHub Actions のビルドでは .github/workflows/build-pr.yaml / build-nightly.yaml が次を渡す。
 // - MV_BUILD_CHANNEL: ビルドチャンネル（nightly / debug / release。未指定は開発ビルド）
 // - MV_APP_NAME: チャンネルごとの表示名（Sardry / Sardry Nightly / Sardry Debug）
 // - MV_BUILD_VERSION_NAME: バージョン名（Nightly は YYYY.MM.DD+<コミット数>）

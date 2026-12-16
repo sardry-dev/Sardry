@@ -89,6 +89,12 @@ android {
             applicationIdSuffix = ".nightly"
             manifestPlaceholders["appLabel"] = "Sardry Nightly"
         }
+        // PR ビルド（デバッグチャンネルのリリースビルド）。ID は com.tomadoi.app.sardry.debug。
+        create("debug") {
+            dimension = "channel"
+            applicationIdSuffix = ".debug"
+            manifestPlaceholders["appLabel"] = "Sardry Debug"
+        }
     }
 
     signingConfigs {
@@ -110,15 +116,20 @@ android {
             manifestPlaceholders["appLabel"] = "Sardry Debug"
         }
         release {
-            val releaseSigningConfig = signingConfigs.findByName("release")
-            if (releaseSigningConfig != null) {
-                signingConfig = releaseSigningConfig
-            } else {
-                // リリース鍵が無いローカル／フォークビルドはデバッグ鍵で署名する。
-                logger.warn(
-                    "リリース署名鍵が未設定のため、デバッグ鍵で署名します（ローカル／フォークビルド向け）。"
-                )
+            // PR ビルド（SARDRY_CHANNEL=debug）はリリース鍵が設定されていても常にデバッグ鍵で署名する。
+            if (System.getenv("SARDRY_CHANNEL")?.lowercase() == "debug") {
                 signingConfig = signingConfigs.getByName("debug")
+            } else {
+                val releaseSigningConfig = signingConfigs.findByName("release")
+                if (releaseSigningConfig != null) {
+                    signingConfig = releaseSigningConfig
+                } else {
+                    // リリース鍵が無いローカル／フォークビルドはデバッグ鍵で署名する。
+                    logger.warn(
+                        "リリース署名鍵が未設定のため、デバッグ鍵で署名します（ローカル／フォークビルド向け）。"
+                    )
+                    signingConfig = signingConfigs.getByName("debug")
+                }
             }
         }
     }
