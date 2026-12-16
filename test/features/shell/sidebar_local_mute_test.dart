@@ -14,6 +14,9 @@ import 'package:matrix_voice/l10n/generated/app_localizations.dart';
 const _roomId = '!voice:example.org';
 const _localMute = 'ローカルミュート（自分だけ消音）';
 
+Color? _iconColor(WidgetTester tester, IconData icon) =>
+    tester.widget<Icon>(find.byIcon(icon)).color;
+
 bool _hasSpeakingRing(WidgetTester tester) => find
     .byWidgetPredicate((widget) {
       if (widget is! DecoratedBox) return false;
@@ -92,6 +95,7 @@ void main() {
 
     expect(find.byTooltip(_localMute), findsOneWidget);
     expect(find.byIcon(Icons.volume_off), findsOneWidget);
+    expect(_iconColor(tester, Icons.volume_off), MvColors.danger);
   });
 
   testWidgets('ローカルミュートした相手が発話中でもアイコンを出し、発話中タグは出さない', (tester) async {
@@ -121,6 +125,8 @@ void main() {
     expect(find.text('発話中'), findsNothing);
     expect(find.byIcon(Icons.mic_off), findsOneWidget);
     expect(find.byIcon(Icons.headset_off), findsOneWidget);
+    expect(_iconColor(tester, Icons.mic_off), MvColors.textSoft);
+    expect(_iconColor(tester, Icons.headset_off), MvColors.textSoft);
   });
 
   testWidgets('ローカルミュートかつ発話中でもマイクミュートアイコンを並べて出す', (tester) async {
@@ -130,6 +136,8 @@ void main() {
 
     expect(find.byIcon(Icons.volume_off), findsOneWidget);
     expect(find.byIcon(Icons.mic_off), findsOneWidget);
+    expect(_iconColor(tester, Icons.volume_off), MvColors.danger);
+    expect(_iconColor(tester, Icons.mic_off), MvColors.textSoft);
     expect(find.text('発話中'), findsNothing);
   });
 
@@ -148,6 +156,19 @@ void main() {
     await _pump(tester, [_p('me', volume: 0, isLocal: true)]);
 
     expect(find.byIcon(Icons.volume_off), findsNothing);
+  });
+
+  testWidgets('自分自身のミュート・スピーカーミュートは灰色で出す', (tester) async {
+    await _pump(tester, [
+      _p('me', volume: 0, isLocal: true, isMuted: true),
+      _p('me2', volume: 0, isLocal: true, isDeafened: true),
+    ]);
+
+    expect(find.byIcon(Icons.volume_off), findsNothing);
+    expect(find.byIcon(Icons.mic_off), findsOneWidget);
+    expect(find.byIcon(Icons.headset_off), findsOneWidget);
+    expect(_iconColor(tester, Icons.mic_off), MvColors.textSoft);
+    expect(_iconColor(tester, Icons.headset_off), MvColors.textSoft);
   });
 
   testWidgets('発話中でもアバターのサイズと参加者行の高さは変わらない', (tester) async {

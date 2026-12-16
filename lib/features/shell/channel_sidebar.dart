@@ -524,9 +524,9 @@ class _VoiceParticipantRow extends StatelessWidget {
             const SizedBox(width: 4),
           // 発話中はアバターの縁取りと太字で分かるため、タグは出さない。
           if (p.isDeafened)
-            const Icon(Icons.headset_off, size: 14, color: MvColors.danger)
+            const Icon(Icons.headset_off, size: 14, color: MvColors.textSoft)
           else if (p.isMuted)
-            const Icon(Icons.mic_off, size: 14, color: MvColors.danger),
+            const Icon(Icons.mic_off, size: 14, color: MvColors.textSoft),
         ],
       ),
     );
