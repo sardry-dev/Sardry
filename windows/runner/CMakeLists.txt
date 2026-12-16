@@ -9,6 +9,7 @@ project(runner LANGUAGES CXX)
 add_executable(${BINARY_NAME} WIN32
   "flutter_window.cpp"
   "main.cpp"
+  "single_instance.cpp"
   "utils.cpp"
   "win32_window.cpp"
   "${FLUTTER_MANAGED_DIR}/generated_plugin_registrant.cc"
@@ -25,6 +26,7 @@ apply_standard_settings(${BINARY_NAME})
 if(NOT SARDRY_CHANNEL STREQUAL "auto")
   target_compile_definitions(${BINARY_NAME} PRIVATE
     "APPLICATION_ID=\"${APPLICATION_ID}\""
+    "APPLICATION_ID_WIDE=L\"${APPLICATION_ID}\""
     "APPLICATION_NAME=L\"${APPLICATION_NAME}\""
     "APPLICATION_NAME_STR=\"${APPLICATION_NAME}\""
   )
