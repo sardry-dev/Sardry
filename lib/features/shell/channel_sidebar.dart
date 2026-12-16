@@ -522,10 +522,8 @@ class _VoiceParticipantRow extends StatelessWidget {
             ),
           if (locallyMuted && (p.isDeafened || p.isMuted))
             const SizedBox(width: 4),
-          // ローカルミュート中の発話はアバターの縁取りと太字で分かるので、タグは出さない。
-          if (p.isSpeaking && !locallyMuted)
-            MvTag(context.l10n.shellSpeaking)
-          else if (p.isDeafened)
+          // 発話中はアバターの縁取りと太字で分かるため、タグは出さない。
+          if (p.isDeafened)
             const Icon(Icons.headset_off, size: 14, color: MvColors.danger)
           else if (p.isMuted)
             const Icon(Icons.mic_off, size: 14, color: MvColors.danger),
