@@ -90,7 +90,8 @@ android {
             manifestPlaceholders["appLabel"] = "Sardry Nightly"
         }
         // PR ビルド（デバッグチャンネルのリリースビルド）。ID は com.tomadoi.app.sardry.debug。
-        create("debug") {
+        // buildType の debug と名前が衝突するため、フレーバー名は pr にする。
+        create("pr") {
             dimension = "channel"
             applicationIdSuffix = ".debug"
             manifestPlaceholders["appLabel"] = "Sardry Debug"

@@ -57,7 +57,7 @@ SARDRY_CHANNEL=nightly flutter build linux --release \
 Android SDK Platform 37（`compileSdk`）、JDK 17、NDK が必要です。Rust のターゲットも追加します:
 `rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android`
 
-Android には `prod`（リリース用）、`nightly`、`debug`（PR／デバッグチャンネル用）の 3 つのプロダクトフレーバーがあります。`debug` フレーバーはアプリ ID が `.debug` になり、表示名は `Sardry Debug` です。ローカル開発用のデバッグビルドは `prod` フレーバーと debug ビルド種別の組み合わせでも作成でき、ビルド種別のサフィックスで ID が `.debug` になります。
+Android には `prod`（リリース用）、`nightly`、`pr`（PR／デバッグチャンネル用）の 3 つのプロダクトフレーバーがあります。`pr` フレーバーはアプリ ID が `.debug` になり、表示名は `Sardry Debug` です（buildType の `debug` と名前が衝突するため、フレーバー名は `pr` にしています）。ローカル開発用のデバッグビルドは `prod` フレーバーと debug ビルド種別の組み合わせでも作成でき、ビルド種別のサフィックスで ID が `.debug` になります。
 
 フレーバーを追加しているため、Android では `--flavor` の指定が必須です。`flutter run` や `flutter build apk` を `--flavor` なしで実行すると Flutter が APK を見つけられず失敗します。`default-flavor` は Linux / Windows のビルド出力パスにも影響するため設定していません。
 
@@ -74,7 +74,7 @@ flutter build apk --debug --flavor prod \
 
 # PR／デバッグチャンネルのリリースビルド（ID: com.tomadoi.app.sardry.debug、表示名: Sardry Debug）
 # SARDRY_CHANNEL=debug を指定すると、リリース鍵が設定されていてもデバッグ鍵で署名されます
-SARDRY_CHANNEL=debug flutter build apk --release --flavor debug --split-per-abi \
+SARDRY_CHANNEL=debug flutter build apk --release --flavor pr --split-per-abi \
   --dart-define=MV_BUILD_CHANNEL=debug "--dart-define=MV_APP_NAME=Sardry Debug"
 
 # リリース（ID: com.tomadoi.app.sardry、表示名: Sardry）
@@ -160,9 +160,9 @@ GitHub Actions のワークフローは用途別に 3 つあります。
 ### PR ビルド（build-pr.yaml）
 
 - `analyze-test` で `dart format` の整形チェック・`flutter analyze`・`flutter test`・統合テスト（xvfb）を実行します。
-- `build-linux`・`build-android`・`build-windows` がそれぞれ `--release` でビルドします。PR ビルドはデバッグモードではなく、デバッグチャンネルの識別情報（表示名 `Sardry Debug`、アプリ ID `com.tomadoi.app.sardry.debug`）を持つリリースビルドです。Android は `debug` フレーバーのリリースビルドをデバッグ鍵で署名します。リリース鍵は使いません。
+- `build-linux`・`build-android`・`build-windows` がそれぞれ `--release` でビルドします。PR ビルドはデバッグモードではなく、デバッグチャンネルの識別情報（表示名 `Sardry Debug`、アプリ ID `com.tomadoi.app.sardry.debug`）を持つリリースビルドです。Android は `pr` フレーバーのリリースビルドをデバッグ鍵で署名します。リリース鍵は使いません。
 - Artifact 名は Linux が `sardry-pr-linux-x64`、Android が `sardry-pr-android`、Windows が `sardry-pr-windows-x64` です（Nightly の `sardry-nightly-*` と区別しています）。中身のファイル名にはバージョンが入ります（Linux は `sardry-v<version>-linux-x64.tar.gz`、Android は `sardry-v<version>-<abi>.apk`、Windows は `sardry-v<version>-windows-x64.zip`）。
-- Android は `--flavor debug --split-per-abi` のリリースビルドで、`SARDRY_CHANNEL=debug` によりリリース鍵が存在しても常にデバッグ鍵で署名します。APK は `sardry-v<version>-<abi>.apk` にリネームしてアップロードします。
+- Android は `--flavor pr --split-per-abi` のリリースビルドで、`SARDRY_CHANNEL=debug` によりリリース鍵が存在しても常にデバッグ鍵で署名します。APK は `sardry-v<version>-<abi>.apk` にリネームしてアップロードします。
 - コミット数を数えず、バージョンは `pubspec.yaml` の値（現在 `1.0.0+1`）をそのまま使います。`--build-name` / `--build-number` は渡さず、表示用に `pubspec.yaml` の値を `MV_BUILD_VERSION_NAME` として埋め込みます。
 - `MV_BUILD_CHANNEL=debug`・`MV_APP_NAME=Sardry Debug` を渡すため、PR ビルドは更新の確認も通知もしません。
 

@@ -66,7 +66,7 @@ base64 -i "$HOME/keys/release.keystore" | tr -d '\n' > "$HOME/keys/release.keyst
 補足:
 
 - アプリ ID はチャンネルごとに分かれています。リリースは `com.tomadoi.app.sardry`、Nightly は `com.tomadoi.app.sardry.nightly`、デバッグは `com.tomadoi.app.sardry.debug` です。Nightly のリリースビルドも同じリリース鍵で署名します。
-- PR ビルド（`build-pr.yaml`）は `debug` フレーバーのリリースビルドをデバッグ鍵で署名します。リリース鍵は使いません。
+- PR ビルド（`build-pr.yaml`）は `pr` フレーバーのリリースビルドをデバッグ鍵で署名します。リリース鍵は使いません。
 - `build-nightly.yaml` の `main` への push と手動実行（`workflow_dispatch`）ではリリース鍵が必須です。`ANDROID_KEYSTORE_BASE64` が無いとワークフローは失敗します。`build-nightly.yaml` にはデバッグ鍵へのフォールバックはありません。
 - Repository secrets は `build-nightly.yaml` でのみ使います。`build-pr.yaml` は `SARDRY_CHANNEL=debug` で常にデバッグ鍵を使い、Secrets を参照しません。鍵を承認制にしたい場合は、Repository secrets ではなく保護ルール付きの Environment secrets に移してください。
 - `ANDROID_CERT_SHA256` は、別のキーストアを登録してしまった場合や、鍵をローテーションした場合の取り違えを検出できます。Nightly やリリースビルドを出す前に設定しておくことを強く推奨します。
