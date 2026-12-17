@@ -35,15 +35,14 @@ bool _hasSpeakingRing(WidgetTester tester) => find
 
 Future<void> _pump(
   WidgetTester tester,
-  List<VoiceParticipant> participants,
-) async {
+  List<VoiceParticipant> participants, {
+  VoiceCallState call = const VoiceCallState(),
+}) async {
   await tester.pumpWidget(
     ProviderScope(
       key: UniqueKey(),
       overrides: [
-        voiceCallStateProvider.overrideWith(
-          (ref) => Stream.value(const VoiceCallState()),
-        ),
+        voiceCallStateProvider.overrideWith((ref) => Stream.value(call)),
         roomVoiceParticipantsProvider(_roomId)
             .overrideWith((ref) => Stream.value(participants)),
       ],
@@ -70,6 +69,35 @@ Future<void> _pump(
   );
   await tester.pumpAndSettle();
 }
+
+Finder _liveBadgeFinder() => find.ancestor(
+  of: find.text('LIVE'),
+  matching: find.byWidgetPredicate((widget) {
+    if (widget is! Container) return false;
+    final decoration = widget.decoration;
+    return decoration is BoxDecoration && decoration.color == MvColors.danger;
+  }),
+);
+
+VoiceVideoStream _stream(
+  String name, {
+  VoiceVideoSource source = VoiceVideoSource.camera,
+  bool isLocal = false,
+  String deviceId = 'DEV',
+}) => VoiceVideoStream(
+  streamId: '@$name:example.org|$deviceId|${source.name}',
+  userId: '@$name:example.org',
+  deviceId: deviceId,
+  displayName: name,
+  source: source,
+  isLocal: isLocal,
+);
+
+VoiceCallState _activeCall(List<VoiceVideoStream> streams) => VoiceCallState(
+  roomId: _roomId,
+  status: VoiceConnectionStatus.connected,
+  videoStreams: streams,
+);
 
 VoiceParticipant _p(
   String name, {
@@ -188,5 +216,133 @@ void main() {
     expect(speakingAvatarSize, idleAvatarSize);
     expect(speakingTileSize, idleTileSize);
     expect(speakingNameTop, idleNameTop);
+  });
+
+  testWidgets('カメラ配信中の参加者に赤い LIVE バッジを出す', (tester) async {
+    await _pump(tester, [
+      _p('alice', isSpeaking: true),
+    ], call: _activeCall([_stream('alice')]));
+
+    expect(find.text('LIVE'), findsOneWidget);
+    expect(find.text('発話中'), findsNothing);
+    final badge = _liveBadgeFinder();
+    expect(badge, findsOneWidget);
+    final text = tester.widget<Text>(find.text('LIVE'));
+    expect(text.style?.color, Colors.white);
+    expect(text.style?.fontWeight, FontWeight.w800);
+    expect(tester.getSize(badge).height, lessThanOrEqualTo(22));
+  });
+
+  testWidgets('画面共有中の参加者にも LIVE バッジを出す', (tester) async {
+    await _pump(
+      tester,
+      [_p('alice')],
+      call: _activeCall([
+        _stream('alice', source: VoiceVideoSource.screenShare),
+      ]),
+    );
+
+    expect(find.text('LIVE'), findsOneWidget);
+  });
+
+  testWidgets('自分自身の配信にも LIVE バッジを出す', (tester) async {
+    await _pump(tester, [
+      _p('me', isLocal: true),
+    ], call: _activeCall([_stream('me', isLocal: true)]));
+
+    expect(find.text('LIVE'), findsOneWidget);
+  });
+
+  testWidgets('配信していない参加者には LIVE バッジを出さない', (tester) async {
+    await _pump(tester, [
+      _p('alice'),
+      _p('bob'),
+    ], call: _activeCall([_stream('alice')]));
+
+    expect(find.text('LIVE'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.ancestor(of: find.text('bob'), matching: find.byType(Row)),
+        matching: find.text('LIVE'),
+      ),
+      findsNothing,
+    );
+  });
+
+  testWidgets('別ルームの配信では LIVE バッジを出さない', (tester) async {
+    await _pump(
+      tester,
+      [_p('alice')],
+      call: const VoiceCallState(
+        roomId: '!other:example.org',
+        status: VoiceConnectionStatus.connected,
+        videoStreams: [
+          VoiceVideoStream(
+            streamId: '@alice:example.org|DEV|camera',
+            userId: '@alice:example.org',
+            deviceId: 'DEV',
+            displayName: 'alice',
+            source: VoiceVideoSource.camera,
+          ),
+        ],
+      ),
+    );
+
+    expect(find.text('LIVE'), findsNothing);
+  });
+
+  testWidgets('配信中の相手でもローカルミュート・ミュートのアイコンを並べて出す', (tester) async {
+    await _pump(tester, [
+      _p('alice', volume: 0, isMuted: true),
+      _p('carol', isDeafened: true),
+    ], call: _activeCall([_stream('alice'), _stream('carol')]));
+
+    expect(find.text('LIVE'), findsNWidgets(2));
+    expect(find.byIcon(Icons.volume_off), findsOneWidget);
+    expect(find.byIcon(Icons.mic_off), findsOneWidget);
+    expect(find.byIcon(Icons.headset_off), findsOneWidget);
+    expect(_iconColor(tester, Icons.volume_off), MvColors.danger);
+    expect(_iconColor(tester, Icons.mic_off), MvColors.textSoft);
+    expect(_iconColor(tester, Icons.headset_off), MvColors.textSoft);
+    // バッジとアイコンが重ならないよう間隔が空いている。
+    final badgeRect = tester.getRect(_liveBadgeFinder().first);
+    final iconRect = tester.getRect(find.byIcon(Icons.volume_off));
+    expect(iconRect.left - badgeRect.right, greaterThanOrEqualTo(4));
+  });
+
+  testWidgets('同じユーザーでも別デバイスの配信では LIVE バッジを出さない', (tester) async {
+    await _pump(tester, [
+      _p('alice'),
+    ], call: _activeCall([_stream('alice', deviceId: 'OTHER')]));
+
+    expect(find.text('LIVE'), findsNothing);
+  });
+
+  testWidgets('通話に接続していなければ LIVE バッジを出さない', (tester) async {
+    await _pump(
+      tester,
+      [_p('alice')],
+      call: VoiceCallState(
+        roomId: _roomId,
+        status: VoiceConnectionStatus.disconnected,
+        videoStreams: [_stream('alice')],
+      ),
+    );
+
+    expect(find.text('LIVE'), findsNothing);
+  });
+
+  testWidgets('LIVE バッジを出しても参加者行の高さは変わらない', (tester) async {
+    await _pump(tester, [_p('alice')], call: _activeCall(const []));
+    final idleTileSize = tester.getSize(find.byType(VoiceChannelTile));
+    final idleNameTop = tester.getTopLeft(find.text('alice')).dy;
+
+    await _pump(tester, [_p('alice')], call: _activeCall([_stream('alice')]));
+    expect(find.text('LIVE'), findsOneWidget);
+    final liveTileSize = tester.getSize(find.byType(VoiceChannelTile));
+    final liveNameTop = tester.getTopLeft(find.text('alice')).dy;
+
+    expect(liveTileSize, idleTileSize);
+    expect(liveNameTop, idleNameTop);
   });
 }
