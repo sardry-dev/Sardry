@@ -5,8 +5,8 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:matrix/matrix.dart';
-import 'package:matrix_voice/core/client_manager.dart';
 import 'package:path/path.dart' as p;
+import 'package:sardry/core/client_manager.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart' as ffi;
 
 void main() {
