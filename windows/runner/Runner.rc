@@ -97,7 +97,7 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
-            VALUE "CompanyName", "tomadoi" "\0"
+            VALUE "CompanyName", "tomadoi.com" "\0"
             VALUE "FileDescription", SARD_APPLICATION_NAME "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "sardry" "\0"
