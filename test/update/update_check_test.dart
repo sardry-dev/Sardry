@@ -55,6 +55,8 @@ void main() {
       expect(BuildChannel.parse('nightly'), BuildChannel.nightly);
       expect(BuildChannel.parse('debug'), BuildChannel.debug);
       expect(BuildChannel.parse('release'), BuildChannel.release);
+      expect(BuildChannel.parse(' Nightly '), BuildChannel.nightly);
+      expect(BuildChannel.parse('DEBUG'), BuildChannel.debug);
       expect(BuildChannel.parse(''), BuildChannel.dev);
       expect(BuildChannel.parse('unknown'), BuildChannel.dev);
     });
