@@ -97,7 +97,7 @@ class MvAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = MvColors.avatarColorFor(seed);
+    final color = MvPalette.avatarColorFor(seed);
     final shape = square
         ? RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(size * 0.3),
@@ -109,7 +109,7 @@ class MvAvatar extends StatelessWidget {
       child: Text(
         initialsOf(name),
         style: TextStyle(
-          color: MvColors.onAccent,
+          color: context.mvColors.onAccent,
           fontWeight: FontWeight.w800,
           fontSize: size * 0.42,
         ),
@@ -151,14 +151,14 @@ class MvAvatar extends StatelessWidget {
                   shape: square
                       ? RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(size * 0.34),
-                          side: const BorderSide(
-                            color: MvColors.accentBright,
+                          side: BorderSide(
+                            color: context.mvColors.accentBright,
                             width: 2,
                           ),
                         )
-                      : const CircleBorder(
+                      : CircleBorder(
                           side: BorderSide(
-                            color: MvColors.accentBright,
+                            color: context.mvColors.accentBright,
                             width: 2,
                           ),
                         ),
@@ -172,9 +172,9 @@ class MvAvatar extends StatelessWidget {
 
     if (presence == PresenceDot.none) return avatar;
     final dotColor = switch (presence) {
-      PresenceDot.online => MvColors.online,
-      PresenceDot.idle => MvColors.idle,
-      _ => MvColors.textDim,
+      PresenceDot.online => context.mvColors.online,
+      PresenceDot.idle => context.mvColors.idle,
+      _ => context.mvColors.textDim,
     };
     final dot = size * 0.32;
     // 発話中リングがあるときは、その外周に合わせてドットの位置を保つ。
@@ -192,7 +192,7 @@ class MvAvatar extends StatelessWidget {
             decoration: BoxDecoration(
               color: dotColor,
               shape: BoxShape.circle,
-              border: Border.all(color: MvColors.card, width: 2),
+              border: Border.all(color: context.mvColors.card, width: 2),
             ),
           ),
         ),

@@ -10,7 +10,7 @@ import 'package:matrix_voice/l10n/generated/app_localizations.dart';
 
 Widget _wrap(VoiceParticipant participant) => ProviderScope(
   child: MaterialApp(
-    theme: buildMvTheme(),
+    theme: buildMvTheme(MvBuiltinThemes.green.dark),
     locale: const Locale('ja'),
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
@@ -36,7 +36,7 @@ BoxDecoration _iconBadgeDecoration(WidgetTester tester, IconData icon) {
 }
 
 Color get _neutralBadgeBackground =>
-    MvColors.background.withValues(alpha: 0.85);
+    MvBuiltinThemes.green.dark.background.withValues(alpha: 0.85);
 
 void main() {
   group('ParticipantTile ステータスアイコン', () {
@@ -50,11 +50,11 @@ void main() {
       await tester.pumpWidget(_wrap(participant));
 
       final icon = tester.widget<Icon>(find.byIcon(Icons.mic_off));
-      expect(icon.color, MvColors.textSoft);
-      expect(icon.color, isNot(MvColors.danger));
+      expect(icon.color, MvBuiltinThemes.green.dark.textSoft);
+      expect(icon.color, isNot(MvBuiltinThemes.green.dark.danger));
       final decoration = _iconBadgeDecoration(tester, Icons.mic_off);
       expect(decoration.color, _neutralBadgeBackground);
-      expect(decoration.color, isNot(MvColors.dangerSurface));
+      expect(decoration.color, isNot(MvBuiltinThemes.green.dark.dangerSurface));
       expect(decoration.shape, BoxShape.circle);
     });
 
@@ -70,11 +70,11 @@ void main() {
       await tester.pumpWidget(_wrap(participant));
 
       final icon = tester.widget<Icon>(find.byIcon(Icons.headset_off));
-      expect(icon.color, MvColors.textSoft);
-      expect(icon.color, isNot(MvColors.danger));
+      expect(icon.color, MvBuiltinThemes.green.dark.textSoft);
+      expect(icon.color, isNot(MvBuiltinThemes.green.dark.danger));
       final decoration = _iconBadgeDecoration(tester, Icons.headset_off);
       expect(decoration.color, _neutralBadgeBackground);
-      expect(decoration.color, isNot(MvColors.dangerSurface));
+      expect(decoration.color, isNot(MvBuiltinThemes.green.dark.dangerSurface));
       expect(decoration.shape, BoxShape.circle);
     });
 
@@ -90,9 +90,9 @@ void main() {
         await tester.pumpWidget(_wrap(participant));
 
         final icon = tester.widget<Icon>(find.byIcon(Icons.volume_off));
-        expect(icon.color, MvColors.danger);
+        expect(icon.color, MvBuiltinThemes.green.dark.danger);
         final decoration = _iconBadgeDecoration(tester, Icons.volume_off);
-        expect(decoration.color, MvColors.dangerSurface);
+        expect(decoration.color, MvBuiltinThemes.green.dark.dangerSurface);
         expect(decoration.shape, BoxShape.circle);
       },
     );
@@ -109,7 +109,7 @@ void main() {
       await tester.pumpWidget(_wrap(participant));
 
       final icon = tester.widget<Icon>(find.byIcon(Icons.graphic_eq));
-      expect(icon.color, MvColors.accentBright);
+      expect(icon.color, MvBuiltinThemes.green.dark.accentBright);
       expect(find.byIcon(Icons.mic_off), findsNothing);
       expect(find.byIcon(Icons.volume_off), findsNothing);
     });
@@ -127,13 +127,13 @@ void main() {
       expect(find.byIcon(Icons.mic_off), findsOneWidget);
       expect(find.byIcon(Icons.volume_off), findsOneWidget);
       final muteIcon = tester.widget<Icon>(find.byIcon(Icons.mic_off));
-      expect(muteIcon.color, MvColors.textSoft);
+      expect(muteIcon.color, MvBuiltinThemes.green.dark.textSoft);
       final muteDecoration = _iconBadgeDecoration(tester, Icons.mic_off);
       expect(muteDecoration.color, _neutralBadgeBackground);
       final localIcon = tester.widget<Icon>(find.byIcon(Icons.volume_off));
-      expect(localIcon.color, MvColors.danger);
+      expect(localIcon.color, MvBuiltinThemes.green.dark.danger);
       final localDecoration = _iconBadgeDecoration(tester, Icons.volume_off);
-      expect(localDecoration.color, MvColors.dangerSurface);
+      expect(localDecoration.color, MvBuiltinThemes.green.dark.dangerSurface);
       final localRect = tester.getRect(find.byIcon(Icons.volume_off));
       final muteRect = tester.getRect(find.byIcon(Icons.mic_off));
       expect(localRect.right, lessThan(muteRect.left));
@@ -152,11 +152,11 @@ void main() {
       expect(find.byIcon(Icons.headset_off), findsOneWidget);
       expect(find.byIcon(Icons.volume_off), findsOneWidget);
       final headsetIcon = tester.widget<Icon>(find.byIcon(Icons.headset_off));
-      expect(headsetIcon.color, MvColors.textSoft);
+      expect(headsetIcon.color, MvBuiltinThemes.green.dark.textSoft);
       final headsetDecoration = _iconBadgeDecoration(tester, Icons.headset_off);
       expect(headsetDecoration.color, _neutralBadgeBackground);
       final localIcon = tester.widget<Icon>(find.byIcon(Icons.volume_off));
-      expect(localIcon.color, MvColors.danger);
+      expect(localIcon.color, MvBuiltinThemes.green.dark.danger);
     });
 
     testWidgets('自分自身の参加者にはローカルミュート表示を出さない', (tester) async {

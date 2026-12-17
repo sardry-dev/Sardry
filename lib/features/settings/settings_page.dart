@@ -10,6 +10,10 @@ import '../../app/app.dart';
 import '../../app/l10n.dart';
 import '../../app/session_reset.dart';
 import '../../app/theme.dart';
+import '../../app/theme/theme_editor_page.dart';
+import '../../app/theme/theme_file.dart';
+import '../../app/theme/theme_ids.dart';
+import '../../app/theme/theme_settings.dart';
 import '../../app/ui_action.dart';
 import '../../app/widgets/mv_avatar.dart';
 import '../../app/widgets/mv_card.dart';
@@ -49,8 +53,8 @@ Future<void> confirmLogout(BuildContext context, Client client) async {
         ),
         FilledButton(
           style: FilledButton.styleFrom(
-            backgroundColor: MvColors.danger,
-            foregroundColor: Colors.white,
+            backgroundColor: context.mvColors.danger,
+            foregroundColor: Theme.of(context).colorScheme.onError,
           ),
           onPressed: () => Navigator.pop(context, true),
           child: Text(l10n.settingsLogoutAction),
@@ -83,6 +87,7 @@ enum _Section {
   security,
   chat,
   language,
+  theme,
   voice,
   camera,
   screenShare,
@@ -128,7 +133,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               builder: (routeContext) => Scaffold(
                 appBar: AppBar(
                   title: Text(_titleOf(routeContext.l10n, s)),
-                  backgroundColor: MvColors.base,
+                  backgroundColor: context.mvColors.base,
                 ),
                 // AppBar が status bar 分を処理するので上は詰めない。
                 // 各セクションの ListView は明示 padding を使うため、
@@ -141,10 +146,10 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       },
     );
     return Scaffold(
-      backgroundColor: MvColors.base,
+      backgroundColor: context.mvColors.base,
       appBar: AppBar(
         title: Text(l10n.settingsTitle),
-        backgroundColor: MvColors.base,
+        backgroundColor: context.mvColors.base,
         surfaceTintColor: Colors.transparent,
       ),
       body: SafeArea(
@@ -176,6 +181,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     _Section.security => const _SecuritySection(),
     _Section.chat => const _ChatSection(),
     _Section.language => const _LanguageSection(),
+    _Section.theme => const _ThemeSection(),
     _Section.voice => const VoiceSettingsPage(embedded: true),
     _Section.camera => const CameraSettingsPage(embedded: true),
     _Section.screenShare => const ScreenShareSettingsPage(embedded: true),
@@ -189,6 +195,7 @@ String _titleOf(AppLocalizations l10n, _Section s) => switch (s) {
   _Section.security => l10n.settingsSectionSecurity,
   _Section.chat => l10n.settingsSectionChat,
   _Section.language => l10n.settingsSectionLanguage,
+  _Section.theme => l10n.settingsSectionTheme,
   _Section.voice => l10n.settingsSectionVoice,
   _Section.camera => l10n.settingsSectionCamera,
   _Section.screenShare => l10n.settingsSectionScreenShare,
@@ -216,6 +223,7 @@ class _Nav extends StatelessWidget {
       _Section.security: Icons.lock_outline,
       _Section.chat: Icons.chat_bubble_outline,
       _Section.language: Icons.language,
+      _Section.theme: Icons.palette_outlined,
       _Section.voice: Icons.mic_none,
       _Section.camera: Icons.videocam_outlined,
       _Section.screenShare: Icons.screen_share_outlined,
@@ -230,8 +238,8 @@ class _Nav extends StatelessWidget {
           for (final s in sections)
             ListTile(
               selected: s == selected,
-              selectedTileColor: MvColors.accentSurface,
-              selectedColor: MvColors.accentText,
+              selectedTileColor: context.mvColors.accentSurface,
+              selectedColor: context.mvColors.accentText,
               shape: const RoundedRectangleBorder(borderRadius: MvRadius.brMd),
               leading: Icon(icons[s], size: 20),
               title: Text(
@@ -272,11 +280,13 @@ class _ChoiceCard extends StatelessWidget {
       inMutuallyExclusiveGroup: true,
       child: Material(
         color: selected
-            ? MvColors.accentSurface.withValues(alpha: 0.45)
-            : MvColors.cardRaised,
+            ? context.mvColors.accentSurface.withValues(alpha: 0.45)
+            : context.mvColors.cardRaised,
         shape: RoundedRectangleBorder(
           borderRadius: MvRadius.brLg,
-          side: BorderSide(color: selected ? MvColors.accent : MvColors.border),
+          side: BorderSide(
+            color: selected ? context.mvColors.accent : context.mvColors.border,
+          ),
         ),
         child: InkWell(
           key: tapKey,
@@ -291,7 +301,9 @@ class _ChoiceCard extends StatelessWidget {
                       ? Icons.radio_button_checked
                       : Icons.radio_button_unchecked,
                   size: 20,
-                  color: selected ? MvColors.accentBright : MvColors.textMuted,
+                  color: selected
+                      ? context.mvColors.accentBright
+                      : context.mvColors.textMuted,
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -307,7 +319,7 @@ class _ChoiceCard extends StatelessWidget {
                       ),
                       if (subtitle != null) ...[
                         const SizedBox(height: 2),
-                        Text(subtitle!, style: MvText.handle),
+                        Text(subtitle!, style: context.mvText.handle),
                       ],
                     ],
                   ),
@@ -367,18 +379,18 @@ class _AccountSectionState extends ConsumerState<_AccountSection> {
                     children: [
                       Text(
                         snap.data?.displayName ?? '',
-                        style: MvText.header.copyWith(fontSize: 18),
+                        style: context.mvText.header.copyWith(fontSize: 18),
                       ),
                       Text(
                         client.userID ?? '',
-                        style: MvText.handle.copyWith(fontSize: 12),
+                        style: context.mvText.handle.copyWith(fontSize: 12),
                       ),
                       Text(
                         l10n.settingsAccountDevice(
                           client.deviceName ?? '',
                           client.deviceID ?? '',
                         ),
-                        style: MvText.dim,
+                        style: context.mvText.dim,
                       ),
                     ],
                   ),
@@ -386,7 +398,10 @@ class _AccountSectionState extends ConsumerState<_AccountSection> {
               ],
             ),
             const SizedBox(height: 24),
-            Text(l10n.settingsAccountDisplayName, style: MvText.section),
+            Text(
+              l10n.settingsAccountDisplayName,
+              style: context.mvText.section,
+            ),
             const SizedBox(height: 8),
             Row(
               children: [
@@ -422,8 +437,8 @@ class _AccountSectionState extends ConsumerState<_AccountSection> {
             const SizedBox(height: 32),
             OutlinedButton.icon(
               style: OutlinedButton.styleFrom(
-                foregroundColor: MvColors.danger,
-                side: const BorderSide(color: MvColors.danger),
+                foregroundColor: context.mvColors.danger,
+                side: BorderSide(color: context.mvColors.danger),
               ),
               onPressed: () => confirmLogout(context, client),
               icon: const Icon(Icons.logout),
@@ -449,32 +464,32 @@ class _SecuritySection extends ConsumerWidget {
     final label = switch (s) {
       CryptoSetupStatus.ready when info!.hasKeyBackup => (
         l10n.settingsSecurityReadyWithBackup,
-        MvColors.accentBright,
+        context.mvColors.accentBright,
         Icons.verified_user,
       ),
       CryptoSetupStatus.ready => (
         l10n.settingsSecurityReadyNoBackup,
-        MvColors.accentBright,
+        context.mvColors.accentBright,
         Icons.verified_user,
       ),
       CryptoSetupStatus.needsRestore => (
         l10n.settingsSecurityUnverified,
-        MvColors.warning,
+        context.mvColors.warning,
         Icons.gpp_maybe_outlined,
       ),
       CryptoSetupStatus.notInitialized => (
         l10n.settingsSecurityNotInitialized,
-        MvColors.warning,
+        context.mvColors.warning,
         Icons.gpp_maybe_outlined,
       ),
       CryptoSetupStatus.unavailable => (
         l10n.settingsSecurityUnavailable,
-        MvColors.danger,
+        context.mvColors.danger,
         Icons.error_outline,
       ),
       null => (
         l10n.settingsSecurityChecking,
-        MvColors.textMuted,
+        context.mvColors.textMuted,
         Icons.hourglass_empty,
       ),
     };
@@ -534,14 +549,16 @@ class _SecuritySection extends ConsumerWidget {
           ],
         ),
         const SizedBox(height: 28),
-        Text(l10n.settingsSecurityOwnDevices, style: MvText.section),
+        Text(l10n.settingsSecurityOwnDevices, style: context.mvText.section),
         const SizedBox(height: 8),
         for (final d in devices)
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: Icon(
               d.verified ? Icons.verified_user : Icons.devices_other,
-              color: d.verified ? MvColors.accentBright : MvColors.textMuted,
+              color: d.verified
+                  ? context.mvColors.accentBright
+                  : context.mvColors.textMuted,
             ),
             title: Text(
               d.deviceDisplayName ?? d.deviceId ?? '',
@@ -549,7 +566,7 @@ class _SecuritySection extends ConsumerWidget {
             ),
             subtitle: Text(
               '${d.deviceId}${d.deviceId == client.deviceID ? l10n.settingsSecurityThisDevice : ''}',
-              style: MvText.handle,
+              style: context.mvText.handle,
             ),
             trailing: d.verified || d.deviceId == client.deviceID
                 ? null
@@ -583,7 +600,7 @@ class _ChatSection extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.all(24),
       children: [
-        Text(l10n.settingsChatSendKeyTitle, style: MvText.section),
+        Text(l10n.settingsChatSendKeyTitle, style: context.mvText.section),
         const SizedBox(height: 10),
         for (final mode in SendKeyMode.values)
           _ChoiceCard(
@@ -595,7 +612,7 @@ class _ChatSection extends ConsumerWidget {
                 unawaited(n.change((cur) => cur.copyWith(sendKeyMode: mode))),
           ),
         const SizedBox(height: 8),
-        Text(l10n.settingsChatImeNote, style: MvText.dim),
+        Text(l10n.settingsChatImeNote, style: context.mvText.dim),
       ],
     );
   }
@@ -613,9 +630,9 @@ class _LanguageSection extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.all(24),
       children: [
-        Text(l10n.settingsLanguageTitle, style: MvText.section),
+        Text(l10n.settingsLanguageTitle, style: context.mvText.section),
         const SizedBox(height: 6),
-        Text(l10n.settingsLanguageDescription, style: MvText.dim),
+        Text(l10n.settingsLanguageDescription, style: context.mvText.dim),
         const SizedBox(height: 10),
         _ChoiceCard(
           selected: selectedLocale == null,
@@ -636,6 +653,658 @@ class _LanguageSection extends ConsumerWidget {
   }
 }
 
+String _modeTitle(AppLocalizations l10n, MvThemeMode mode) => switch (mode) {
+  MvThemeMode.system => l10n.settingsThemeModeSystem,
+  MvThemeMode.light => l10n.settingsThemeModeLight,
+  MvThemeMode.dark => l10n.settingsThemeModeDark,
+};
+
+String _modeSubtitle(AppLocalizations l10n, MvThemeMode mode) => switch (mode) {
+  MvThemeMode.system => l10n.settingsThemeModeSystemSub,
+  MvThemeMode.light => l10n.settingsThemeModeLightSub,
+  MvThemeMode.dark => l10n.settingsThemeModeDarkSub,
+};
+
+String _builtinThemeName(AppLocalizations l10n, String id) => switch (id) {
+  MvBuiltinThemes.greenId => l10n.settingsThemeBuiltinGreen,
+  MvBuiltinThemes.pinkId => l10n.settingsThemeBuiltinPink,
+  MvBuiltinThemes.blueId => l10n.settingsThemeBuiltinBlue,
+  MvBuiltinThemes.orangeId => l10n.settingsThemeBuiltinOrange,
+  MvBuiltinThemes.purpleId => l10n.settingsThemeBuiltinPurple,
+  MvBuiltinThemes.grayId => l10n.settingsThemeBuiltinGray,
+  _ => id,
+};
+
+class _ThemeSection extends ConsumerWidget {
+  const _ThemeSection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final settings =
+        ref.watch(themeSettingsProvider).value ?? const ThemeSettings();
+    final notifier = ref.read(themeSettingsProvider.notifier);
+    final resolvedBrightness = switch (settings.mode) {
+      MvThemeMode.system => MediaQuery.platformBrightnessOf(context),
+      MvThemeMode.light => Brightness.light,
+      MvThemeMode.dark => Brightness.dark,
+    };
+    final resolvedLabel = resolvedBrightness == Brightness.dark
+        ? l10n.settingsThemeModeDark
+        : l10n.settingsThemeModeLight;
+    final selectedThemeId = resolveThemeDefinition(settings).id;
+    return ListView(
+      padding: const EdgeInsets.all(24),
+      children: [
+        Text(l10n.settingsThemeDescription, style: context.mvText.dim),
+        const SizedBox(height: 18),
+        Text(l10n.settingsThemeModeTitle, style: context.mvText.section),
+        const SizedBox(height: 4),
+        Text(
+          l10n.settingsThemeModeCurrent(resolvedLabel),
+          style: context.mvText.dim,
+        ),
+        const SizedBox(height: 10),
+        for (final mode in MvThemeMode.values)
+          _ChoiceCard(
+            selected: settings.mode == mode,
+            title: _modeTitle(l10n, mode),
+            subtitle: _modeSubtitle(l10n, mode),
+            tapKey: Key('settings.themeMode.${mode.name}'),
+            onTap: () => unawaited(_runUpdate(context, notifier.setMode(mode))),
+          ),
+        const SizedBox(height: 20),
+        Text(l10n.settingsThemeColorTitle, style: context.mvText.section),
+        const SizedBox(height: 4),
+        Text(l10n.settingsThemeColorDescription, style: context.mvText.dim),
+        const SizedBox(height: 12),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final width = constraints.maxWidth;
+            final columns = width >= 560 ? 3 : (width >= 320 ? 2 : 1);
+            return GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: MvBuiltinThemes.all.length,
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: columns,
+                crossAxisSpacing: 10,
+                mainAxisSpacing: 10,
+                mainAxisExtent: 104,
+              ),
+              itemBuilder: (context, index) {
+                final def = MvBuiltinThemes.all[index];
+                return _ThemeCard(
+                  name: _builtinThemeName(l10n, def.id),
+                  palette: resolvedBrightness == Brightness.dark
+                      ? def.dark
+                      : def.light,
+                  selected: selectedThemeId == def.id,
+                  tapKey: Key('settings.themeColor.${def.id}'),
+                  onTap: () => unawaited(
+                    _runUpdate(context, notifier.selectColorTheme(def.id)),
+                  ),
+                  exportKey: Key('settings.themeExport.${def.id}'),
+                  onExport: () => unawaited(_export(context, ref, def)),
+                );
+              },
+            );
+          },
+        ),
+        const SizedBox(height: 20),
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            Text(l10n.settingsThemeCustomTitle, style: context.mvText.section),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                OutlinedButton.icon(
+                  key: const Key('settings.themeCustom.import'),
+                  style: OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                    minimumSize: const Size(0, 34),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  onPressed: () => unawaited(_import(context, ref)),
+                  icon: const Icon(Icons.file_upload_outlined, size: 16),
+                  label: Text(l10n.settingsThemeImport),
+                ),
+                FilledButton.icon(
+                  key: const Key('settings.themeCustom.create'),
+                  style: FilledButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                    minimumSize: const Size(0, 34),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  onPressed: () => unawaited(_openEditor(context)),
+                  icon: const Icon(Icons.add, size: 16),
+                  label: Text(l10n.settingsThemeCreate),
+                ),
+              ],
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        if (settings.customThemes.isEmpty)
+          Text(l10n.settingsThemeCustomEmpty, style: context.mvText.dim)
+        else
+          for (final def in settings.customThemes) ...[
+            _CustomThemeRow(
+              definition: def,
+              palette: resolvedBrightness == Brightness.dark
+                  ? def.dark
+                  : def.light,
+              selected: selectedThemeId == def.id,
+              onSelect: () => unawaited(
+                _runUpdate(context, notifier.selectColorTheme(def.id)),
+              ),
+              onEdit: () => unawaited(_openEditor(context, initial: def)),
+              onExport: () => unawaited(_export(context, ref, def)),
+              onDuplicate: () => unawaited(_duplicate(context, ref, def)),
+              onDelete: () => unawaited(_delete(context, ref, def)),
+            ),
+            const SizedBox(height: 8),
+          ],
+        const SizedBox(height: 4),
+        Text(l10n.settingsThemeCustomNote, style: context.mvText.dim),
+      ],
+    );
+  }
+
+  void _showSnack(BuildContext context, String message) {
+    ScaffoldMessenger.maybeOf(context)
+        ?.showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _runUpdate(BuildContext context, Future<bool> update) async {
+    final ok = await update;
+    if (!ok && context.mounted) {
+      _showSnack(context, context.l10n.settingsThemeErrorSaveFailed);
+    }
+  }
+
+  Future<void> _openEditor(
+    BuildContext context, {
+    MvThemeDefinition? initial,
+  }) async {
+    await Navigator.of(context).push<MvThemeDefinition>(
+      MaterialPageRoute<MvThemeDefinition>(
+        builder: (_) => ThemeEditorPage(initial: initial),
+      ),
+    );
+  }
+
+  Future<void> _duplicate(
+    BuildContext context,
+    WidgetRef ref,
+    MvThemeDefinition def,
+  ) async {
+    final l10n = context.l10n;
+    final settings =
+        ref.read(themeSettingsProvider).value ?? const ThemeSettings();
+    final rawName = l10n.settingsThemeCopyName(def.name);
+    String name;
+    if (rawName.runes.length <= 40) {
+      name = rawName;
+    } else {
+      final suffix = l10n.settingsThemeCopyName('');
+      final maxBase = 40 - suffix.runes.length;
+      final base = maxBase > 0
+          ? String.fromCharCodes(def.name.runes.take(maxBase))
+          : '';
+      name = '$base$suffix';
+    }
+    final id = generateCustomThemeId(
+      name: name,
+      existingIds: existingThemeIds(settings),
+    );
+    final copy = def.copyWith(id: id, name: name);
+    final notifier = ref.read(themeSettingsProvider.notifier);
+    final ok = await notifier.upsertAndSelectCustomTheme(copy);
+    if (!ok && context.mounted) {
+      _showSnack(context, context.l10n.settingsThemeErrorSaveFailed);
+    }
+  }
+
+  Future<void> _delete(
+    BuildContext context,
+    WidgetRef ref,
+    MvThemeDefinition def,
+  ) async {
+    final l10n = context.l10n;
+    final colors = context.mvColors;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.settingsThemeDeleteConfirmTitle),
+        content: Text(l10n.settingsThemeDeleteConfirmBody(def.name)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(l10n.commonCancel),
+          ),
+          FilledButton(
+            key: const Key('settings.themeCustom.deleteConfirm'),
+            style: FilledButton.styleFrom(
+              backgroundColor: colors.danger,
+              foregroundColor: Theme.of(dialogContext).colorScheme.onError,
+            ),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(l10n.settingsThemeDelete),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    final deleted = await ref
+        .read(themeSettingsProvider.notifier)
+        .deleteCustomTheme(def.id);
+    if (!deleted && context.mounted) {
+      _showSnack(context, context.l10n.settingsThemeErrorSaveFailed);
+    }
+  }
+
+  Future<void> _export(
+    BuildContext context,
+    WidgetRef ref,
+    MvThemeDefinition def,
+  ) async {
+    final l10n = context.l10n;
+    final result = await ref
+        .read(themeFileServiceProvider)
+        .exportTheme(def, dialogTitle: l10n.settingsThemeExportDialogTitle);
+    if (!context.mounted) return;
+    if (result.canceled) return;
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    if (result.isSuccess) {
+      messenger?.showSnackBar(
+        SnackBar(
+          content: Text(l10n.settingsThemeExportSuccess(themeFileName(def.id))),
+        ),
+      );
+    } else {
+      final error = formatThemeFileError(
+        l10n,
+        result.errorKind ?? ThemeFileErrorKind.writeFailed,
+      );
+      messenger?.showSnackBar(
+        SnackBar(content: Text(l10n.settingsThemeExportFailed(error))),
+      );
+    }
+  }
+
+  Future<void> _import(BuildContext context, WidgetRef ref) async {
+    final l10n = context.l10n;
+    final result = await ref
+        .read(themeFileServiceProvider)
+        .importTheme(dialogTitle: l10n.settingsThemeImportDialogTitle);
+    if (result == null) return;
+    if (!context.mounted) return;
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    if (!result.isSuccess) {
+      final error = formatThemeFileError(
+        l10n,
+        result.errorKind ?? ThemeFileErrorKind.invalidStructure,
+      );
+      messenger?.showSnackBar(
+        SnackBar(content: Text(l10n.settingsThemeImportFailed(error))),
+      );
+      return;
+    }
+    final notifier = ref.read(themeSettingsProvider.notifier);
+    final imported = await notifier.importCustomTheme(result.definition!);
+    if (!context.mounted) return;
+    if (imported == null) {
+      messenger?.showSnackBar(
+        SnackBar(
+          content: Text(
+            l10n.settingsThemeImportFailed(l10n.settingsThemeErrorSaveFailed),
+          ),
+        ),
+      );
+      return;
+    }
+    messenger?.showSnackBar(
+      SnackBar(content: Text(l10n.settingsThemeImportSuccess(imported.name))),
+    );
+  }
+}
+
+class _CustomThemeRow extends StatelessWidget {
+  const _CustomThemeRow({
+    required this.definition,
+    required this.palette,
+    required this.selected,
+    required this.onSelect,
+    required this.onEdit,
+    required this.onExport,
+    required this.onDuplicate,
+    required this.onDelete,
+  });
+
+  final MvThemeDefinition definition;
+  final MvPalette palette;
+  final bool selected;
+  final VoidCallback onSelect;
+  final VoidCallback onEdit;
+  final VoidCallback onExport;
+  final VoidCallback onDuplicate;
+  final VoidCallback onDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.mvColors;
+    final l10n = context.l10n;
+    Widget menuItem(IconData icon, String label, {bool danger = false}) => Row(
+      children: [
+        Icon(icon, size: 17, color: danger ? colors.danger : colors.textMuted),
+        const SizedBox(width: 10),
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 13,
+            color: danger ? colors.danger : colors.text,
+          ),
+        ),
+      ],
+    );
+    return Material(
+      color: selected
+          ? colors.accentSurface.withValues(alpha: 0.45)
+          : colors.cardRaised,
+      shape: RoundedRectangleBorder(
+        borderRadius: MvRadius.brLg,
+        side: BorderSide(color: selected ? colors.accent : colors.border),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Row(
+        children: [
+          Expanded(
+            child: InkWell(
+              key: Key('settings.themeColor.${definition.id}'),
+              onTap: onSelect,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+                child: Row(
+                  children: [
+                    Icon(
+                      selected
+                          ? Icons.radio_button_checked
+                          : Icons.radio_button_unchecked,
+                      size: 20,
+                      color: selected ? colors.accentBright : colors.textMuted,
+                    ),
+                    const SizedBox(width: 10),
+                    SizedBox(
+                      width: 52,
+                      height: 34,
+                      child: _ThemeSwatch(palette: palette),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            definition.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w600,
+                              color: selected ? colors.accentText : colors.text,
+                            ),
+                          ),
+                          Text(
+                            l10n.settingsThemeCustomMeta,
+                            style: context.mvText.handle,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          PopupMenuButton<String>(
+            key: Key('settings.themeCustom.menu.${definition.id}'),
+            icon: Icon(Icons.more_vert, size: 18, color: colors.textMuted),
+            onSelected: (value) => switch (value) {
+              'edit' => onEdit(),
+              'export' => onExport(),
+              'duplicate' => onDuplicate(),
+              'delete' => onDelete(),
+              _ => null,
+            },
+            itemBuilder: (context) => [
+              PopupMenuItem(
+                key: Key('settings.themeCustom.edit.${definition.id}'),
+                value: 'edit',
+                child: menuItem(Icons.edit_outlined, l10n.settingsThemeEdit),
+              ),
+              PopupMenuItem(
+                key: Key('settings.themeCustom.export.${definition.id}'),
+                value: 'export',
+                child: menuItem(
+                  Icons.file_download_outlined,
+                  l10n.settingsThemeExport,
+                ),
+              ),
+              PopupMenuItem(
+                key: Key('settings.themeCustom.duplicate.${definition.id}'),
+                value: 'duplicate',
+                child: menuItem(
+                  Icons.copy_outlined,
+                  l10n.settingsThemeDuplicate,
+                ),
+              ),
+              PopupMenuItem(
+                key: Key('settings.themeCustom.delete.${definition.id}'),
+                value: 'delete',
+                child: menuItem(
+                  Icons.delete_outline,
+                  l10n.settingsThemeDelete,
+                  danger: true,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ThemeCard extends StatelessWidget {
+  const _ThemeCard({
+    required this.name,
+    required this.palette,
+    required this.selected,
+    required this.onTap,
+    required this.tapKey,
+    required this.exportKey,
+    required this.onExport,
+  });
+
+  final String name;
+  final MvPalette palette;
+  final bool selected;
+  final VoidCallback onTap;
+  final Key tapKey;
+  final Key exportKey;
+  final VoidCallback onExport;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.mvColors;
+    return Semantics(
+      selected: selected,
+      button: true,
+      child: Material(
+        color: selected
+            ? colors.accentSurface.withValues(alpha: 0.45)
+            : colors.cardRaised,
+        shape: RoundedRectangleBorder(
+          borderRadius: MvRadius.brLg,
+          side: BorderSide(color: selected ? colors.accent : colors.border),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          key: tapKey,
+          borderRadius: MvRadius.brLg,
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: _ThemeSwatch(palette: palette)),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: selected
+                              ? FontWeight.w700
+                              : FontWeight.w600,
+                          color: selected ? colors.accentText : colors.text,
+                        ),
+                      ),
+                    ),
+                    if (selected) ...[
+                      const SizedBox(width: 2),
+                      Icon(
+                        Icons.check_circle,
+                        size: 14,
+                        color: colors.accentBright,
+                      ),
+                    ],
+                    IconButton(
+                      key: exportKey,
+                      tooltip: context.l10n.settingsThemeExport,
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints.tightFor(
+                        width: 24,
+                        height: 24,
+                      ),
+                      visualDensity: VisualDensity.compact,
+                      icon: Icon(
+                        Icons.file_download_outlined,
+                        size: 15,
+                        color: selected ? colors.accentText : colors.textMuted,
+                      ),
+                      onPressed: onExport,
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ThemeSwatch extends StatelessWidget {
+  const _ThemeSwatch({required this.palette});
+
+  final MvPalette palette;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = palette;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact = constraints.maxWidth < 80;
+        return Container(
+          decoration: BoxDecoration(
+            color: p.background,
+            borderRadius: MvRadius.brSm,
+            border: Border.all(color: p.border),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: compact
+              ? Row(
+                  children: [
+                    Expanded(child: ColoredBox(color: p.background)),
+                    Expanded(child: ColoredBox(color: p.card)),
+                    Expanded(child: ColoredBox(color: p.accent)),
+                    Expanded(child: ColoredBox(color: p.accentBright)),
+                  ],
+                )
+              : Row(
+                  children: [
+                    Container(width: 20, color: p.card),
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 6,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Row(
+                              children: [
+                                Container(
+                                  width: 22,
+                                  height: 6,
+                                  decoration: BoxDecoration(
+                                    color: p.accent,
+                                    borderRadius: MvRadius.brPill,
+                                  ),
+                                ),
+                                const SizedBox(width: 4),
+                                Container(
+                                  width: 10,
+                                  height: 6,
+                                  decoration: BoxDecoration(
+                                    color: p.accentBright,
+                                    borderRadius: MvRadius.brPill,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 5),
+                            Container(
+                              width: 32,
+                              height: 7,
+                              decoration: BoxDecoration(
+                                color: p.card,
+                                borderRadius: MvRadius.brSm,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+        );
+      },
+    );
+  }
+}
+
 class _AboutSection extends StatelessWidget {
   const _AboutSection();
 
@@ -650,13 +1319,13 @@ class _AboutSection extends StatelessWidget {
           style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
         ),
         const SizedBox(height: 8),
-        Text(l10n.settingsAboutDescription, style: MvText.dim),
+        Text(l10n.settingsAboutDescription, style: context.mvText.dim),
         const SizedBox(height: 16),
         const _UpdateCard(),
         const SizedBox(height: 16),
         Text(l10n.settingsAboutLicense, style: const TextStyle(fontSize: 13)),
         const SizedBox(height: 4),
-        Text(l10n.settingsAboutCredits, style: MvText.dim),
+        Text(l10n.settingsAboutCredits, style: context.mvText.dim),
         const SizedBox(height: 16),
         OutlinedButton(
           onPressed: () => showLicensePage(
@@ -703,7 +1372,7 @@ class _UpdateCard extends ConsumerWidget {
 
     return MvCard(
       shadow: false,
-      color: MvColors.cardRaised,
+      color: context.mvColors.cardRaised,
       padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -721,7 +1390,10 @@ class _UpdateCard extends ConsumerWidget {
                         fontWeight: FontWeight.w700,
                       ),
                     ),
-                    Text(l10n.settingsUpdateDescription, style: MvText.handle),
+                    Text(
+                      l10n.settingsUpdateDescription,
+                      style: context.mvText.handle,
+                    ),
                   ],
                 ),
               ),
@@ -738,7 +1410,7 @@ class _UpdateCard extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: 8),
-          Text(statusText(), style: MvText.dim),
+          Text(statusText(), style: context.mvText.dim),
           if (info.isCiBuild && settings.enabled) ...[
             const SizedBox(height: 8),
             Wrap(
@@ -787,7 +1459,7 @@ class _NotificationSection extends ConsumerWidget {
       padding: const EdgeInsets.only(bottom: 8),
       child: MvCard(
         shadow: false,
-        color: MvColors.cardRaised,
+        color: context.mvColors.cardRaised,
         padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
         child: Row(
           children: [
@@ -799,10 +1471,10 @@ class _NotificationSection extends ConsumerWidget {
                     title,
                     style: TextStyle(
                       fontSize: 13,
-                      color: enabled ? null : MvColors.textMuted,
+                      color: enabled ? null : context.mvColors.textMuted,
                     ),
                   ),
-                  Text(sub, style: MvText.handle),
+                  Text(sub, style: context.mvText.handle),
                 ],
               ),
             ),
@@ -847,7 +1519,7 @@ class _NotificationSection extends ConsumerWidget {
             (v) => s.copyWith(closeToTray: v),
           ),
         const SizedBox(height: 8),
-        Text(l10n.settingsNotificationsFocusedNote, style: MvText.dim),
+        Text(l10n.settingsNotificationsFocusedNote, style: context.mvText.dim),
       ],
     );
   }

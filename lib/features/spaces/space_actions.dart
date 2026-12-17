@@ -291,7 +291,7 @@ Future<void> showCreateChannelDialog(
                 ),
                 subtitle: Text(
                   l10n.spacesChannelEncryptionIrreversible,
-                  style: MvText.dim,
+                  style: context.mvText.dim,
                 ),
               ),
             ],

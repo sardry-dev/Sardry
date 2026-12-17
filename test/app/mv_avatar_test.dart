@@ -8,6 +8,7 @@ import 'package:matrix_voice/app/widgets/mv_avatar.dart';
 Future<void> _pump(WidgetTester tester, MvAvatar avatar) async {
   await tester.pumpWidget(
     MaterialApp(
+      theme: buildMvTheme(MvBuiltinThemes.green.dark),
       home: Scaffold(body: Center(child: avatar)),
     ),
   );
@@ -23,7 +24,8 @@ Finder _speakingRingFinder() => find.byWidgetPredicate((widget) {
     RoundedRectangleBorder(:final side) => side,
     _ => null,
   };
-  return side?.color == MvColors.accentBright && side?.width == 2;
+  return side?.color == MvBuiltinThemes.green.dark.accentBright &&
+      side?.width == 2;
 });
 
 bool _hasSpeakingRing(WidgetTester tester) =>
@@ -78,7 +80,8 @@ void main() {
         (widget) =>
             widget is Container &&
             widget.decoration is BoxDecoration &&
-            (widget.decoration! as BoxDecoration).color == MvColors.online,
+            (widget.decoration! as BoxDecoration).color ==
+                MvBuiltinThemes.green.dark.online,
       ),
       findsOneWidget,
     );
