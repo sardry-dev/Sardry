@@ -1,4 +1,4 @@
-# Sardry（niboshi）
+# Sardry
 
 チャットと常設のボイスチャンネルを備えた [Matrix](https://matrix.org) クライアントです。
 Flutter で書かれ、Linux・Windows・Android で動きます。
