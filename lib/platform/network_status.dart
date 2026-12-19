@@ -18,12 +18,19 @@ bool isMobileConnectivity(List<ConnectivityResult> results) =>
 /// 現在のネットワーク接続種別を監視する。
 ///
 /// プラグイン未対応環境（テスト等）では空リスト（非モバイル扱い）へフォールバックする。
-final networkConnectivityProvider = StreamProvider<List<ConnectivityResult>>((
+/// `PlatformException` で初期取得に失敗した場合は `null`（未確定）を返し、
+/// 後続の接続変化イベントがあれば自動復帰する。
+final networkConnectivityProvider = StreamProvider<List<ConnectivityResult>?>((
   ref,
 ) async* {
   final connectivity = Connectivity();
   try {
-    yield await connectivity.checkConnectivity();
+    try {
+      yield await connectivity.checkConnectivity();
+    } on PlatformException catch (e, s) {
+      log('network').fine('接続状態の取得に失敗しました', e, s);
+      yield null;
+    }
     yield* connectivity.onConnectivityChanged.handleError((
       Object e,
       StackTrace s,
@@ -33,13 +40,16 @@ final networkConnectivityProvider = StreamProvider<List<ConnectivityResult>>((
   } on MissingPluginException {
     yield const <ConnectivityResult>[];
   } on PlatformException catch (e, s) {
-    log('network').fine('接続状態の取得に失敗しました', e, s);
-    yield const <ConnectivityResult>[];
+    log('network').fine('接続状態の監視開始に失敗しました', e, s);
+    yield null;
   }
-});
+}, retry: (_, _) => null);
 
-/// 現在モバイル回線で接続中かどうか（判定完了前は `AsyncLoading`）。
-final isMobileNetworkProvider = Provider<AsyncValue<bool>>(
-  (ref) =>
-      ref.watch(networkConnectivityProvider).whenData(isMobileConnectivity),
+/// 現在モバイル回線で接続中かどうか（判定完了前は `AsyncLoading`、判定失敗時は `null`）。
+final isMobileNetworkProvider = Provider<AsyncValue<bool?>>(
+  (ref) => ref
+      .watch(networkConnectivityProvider)
+      .whenData(
+        (results) => results == null ? null : isMobileConnectivity(results),
+      ),
 );

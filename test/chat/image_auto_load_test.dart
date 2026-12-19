@@ -241,6 +241,15 @@ void main() {
     });
   });
 
+  group('formatBytes', () {
+    test('0 バイトは 0 B を返し、null・負数は空文字を返す', () {
+      expect(formatBytes(0), '0 B');
+      expect(formatBytes(512), '512 B');
+      expect(formatBytes(null), '');
+      expect(formatBytes(-1), '');
+    });
+  });
+
   group('AttachmentView 自動読み込み制御と手動表示', () {
     late Directory tempDir;
     late _FakeCacheManager manager;
@@ -265,7 +274,7 @@ void main() {
       WidgetTester tester, {
       required Event event,
       required ImageAutoLoadMode mode,
-      required Stream<List<ConnectivityResult>> connectivityStream,
+      required Stream<List<ConnectivityResult>?> connectivityStream,
     }) async {
       final container = ProviderContainer(
         overrides: [
@@ -570,6 +579,129 @@ void main() {
       verifyNever(
         () => event2.downloadAndDecryptAttachment(getThumbnail: false),
       );
+    });
+
+    testWidgets('wifiOnly で回線判定エラー時は自動ダウンロードせず手動表示ボタンを出す', (tester) async {
+      final event = _imageEvent(r'$netError', info: const {'size': 65536});
+      var downloads = 0;
+      when(() => event.downloadAndDecryptAttachment(getThumbnail: false))
+          .thenAnswer((_) async {
+            downloads++;
+            return _imageFile('err.png');
+          });
+
+      await pumpAttachment(
+        tester,
+        event: event,
+        mode: ImageAutoLoadMode.wifiOnly,
+        connectivityStream: Stream.error(Exception('connectivity failed')),
+      );
+      await _pumpUntil(
+        tester,
+        () => find
+            .byKey(const Key(r'chat.imageLoadButton.$netError'))
+            .evaluate()
+            .isNotEmpty,
+      );
+
+      expect(downloads, 0);
+      expect(
+        find.text(l10n.chatImageLoadButtonWithSize('64 KB')),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('読み込み失敗後に再試行ボタンで再読み込みできる', (tester) async {
+      final event = _imageEvent(r'$retryManual', info: const {'size': 32768});
+      var downloads = 0;
+      when(() => event.downloadAndDecryptAttachment(getThumbnail: false))
+          .thenAnswer((_) async {
+            downloads++;
+            if (downloads == 1) throw Exception('temporary network error');
+            return _imageFile('ok.png');
+          });
+
+      await pumpAttachment(
+        tester,
+        event: event,
+        mode: ImageAutoLoadMode.never,
+        connectivityStream: Stream.value([ConnectivityResult.wifi]),
+      );
+      await _pumpUntil(
+        tester,
+        () => find
+            .byKey(const Key(r'chat.imageLoadButton.$retryManual'))
+            .evaluate()
+            .isNotEmpty,
+      );
+
+      await tester.tap(
+        find.byKey(const Key(r'chat.imageLoadButton.$retryManual')),
+      );
+      await _pumpUntil(
+        tester,
+        () => find
+            .byKey(const Key(r'chat.imageRetryButton.$retryManual'))
+            .evaluate()
+            .isNotEmpty,
+      );
+      expect(downloads, 1);
+      expect(find.text(l10n.chatAttachmentLoadFailed), findsOneWidget);
+
+      await tester.tap(
+        find.byKey(const Key(r'chat.imageRetryButton.$retryManual')),
+      );
+      await _pumpUntil(tester, () => find.byType(Image).evaluate().isNotEmpty);
+      expect(downloads, 2);
+      expect(find.byType(Image), findsOneWidget);
+    });
+
+    testWidgets('wifiOnly + モバイルで手動読み込み失敗後、Wi-Fi へ切り替わると自動で再読み込みされる', (
+      tester,
+    ) async {
+      final event = _imageEvent(r'$retryOnWifi', info: const {'size': 40960});
+      var downloads = 0;
+      when(() => event.downloadAndDecryptAttachment(getThumbnail: false))
+          .thenAnswer((_) async {
+            downloads++;
+            if (downloads == 1) throw Exception('mobile timeout');
+            return _imageFile('recovered.png');
+          });
+
+      final controller = StreamController<List<ConnectivityResult>>();
+      addTearDown(controller.close);
+      controller.add([ConnectivityResult.mobile]);
+
+      await pumpAttachment(
+        tester,
+        event: event,
+        mode: ImageAutoLoadMode.wifiOnly,
+        connectivityStream: controller.stream,
+      );
+      await _pumpUntil(
+        tester,
+        () => find
+            .byKey(const Key(r'chat.imageLoadButton.$retryOnWifi'))
+            .evaluate()
+            .isNotEmpty,
+      );
+
+      await tester.tap(
+        find.byKey(const Key(r'chat.imageLoadButton.$retryOnWifi')),
+      );
+      await _pumpUntil(
+        tester,
+        () => find
+            .byKey(const Key(r'chat.imageRetryButton.$retryOnWifi'))
+            .evaluate()
+            .isNotEmpty,
+      );
+      expect(downloads, 1);
+
+      controller.add([ConnectivityResult.wifi]);
+      await _pumpUntil(tester, () => find.byType(Image).evaluate().isNotEmpty);
+      expect(downloads, 2);
+      expect(find.byType(Image), findsOneWidget);
     });
   });
 }

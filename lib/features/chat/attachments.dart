@@ -21,7 +21,7 @@ import 'attachment_cache.dart';
 import 'attachment_lightbox.dart';
 
 String formatBytes(int? bytes) {
-  if (bytes == null || bytes <= 0) return '';
+  if (bytes == null || bytes < 0) return '';
   if (bytes < 1024) return '$bytes B';
   if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(0)} KB';
   return '${(bytes / 1024 / 1024).toStringAsFixed(1)} MB';
@@ -78,6 +78,8 @@ class _ImageAttachmentState extends ConsumerState<_ImageAttachment> {
   Future<File>? _future;
   File? _cachedFile;
   bool _cacheChecked = false;
+  bool _loadFailed = false;
+  bool _lastAllowAutoLoad = false;
   int _generation = 0;
 
   @override
@@ -103,6 +105,8 @@ class _ImageAttachmentState extends ConsumerState<_ImageAttachment> {
     _future = null;
     _cachedFile = null;
     _cacheChecked = false;
+    _loadFailed = false;
+    _lastAllowAutoLoad = false;
     unawaited(_checkCache(widget.event, gen));
   }
 
@@ -120,10 +124,29 @@ class _ImageAttachmentState extends ConsumerState<_ImageAttachment> {
     });
   }
 
+  void _startLoad(Event event) {
+    final gen = _generation;
+    final future = loadAttachmentFile(event, thumbnail: true);
+    _future = future;
+    _loadFailed = false;
+    future.then(
+      (_) {},
+      onError: (Object _, StackTrace _) {
+        if (!mounted || gen != _generation || !identical(_future, future)) {
+          return;
+        }
+        setState(() {
+          _future = null;
+          _loadFailed = true;
+        });
+      },
+    );
+  }
+
   void _startManualLoad() {
     if (_future != null) return;
     setState(() {
-      _future = loadAttachmentFile(widget.event, thumbnail: true);
+      _startLoad(widget.event);
     });
   }
 
@@ -183,7 +206,7 @@ class _ImageAttachmentState extends ConsumerState<_ImageAttachment> {
     }
 
     final settingsAsync = ref.watch(generalSettingsProvider);
-    final settingsReady = !settingsAsync.isLoading;
+    final settingsReady = settingsAsync.hasValue || settingsAsync.hasError;
     final mode =
         settingsAsync.value?.imageAutoLoadMode ??
         const GeneralSettings().imageAutoLoadMode;
@@ -192,18 +215,24 @@ class _ImageAttachmentState extends ConsumerState<_ImageAttachment> {
         : null;
     final networkReady =
         mode != ImageAutoLoadMode.wifiOnly ||
-        !(isMobileAsync?.isLoading ?? false);
+        (isMobileAsync?.hasValue ?? false) ||
+        (isMobileAsync?.hasError ?? false);
     final isMobile = mode == ImageAutoLoadMode.wifiOnly
-        ? (isMobileAsync?.value ??
-              (isMobileAsync?.hasError == true ? false : null))
+        ? isMobileAsync?.value
         : false;
     final allowAutoLoad =
         settingsReady &&
         networkReady &&
         shouldAutoLoadImage(mode: mode, isMobileNetwork: isMobile);
 
-    if (_future == null && _cacheChecked && allowAutoLoad) {
-      _future = loadAttachmentFile(event, thumbnail: true);
+    // Wi-Fi 切替や設定変更で自動読み込みが新たに許可された場合は失敗状態を解除する。
+    if (allowAutoLoad && !_lastAllowAutoLoad && _loadFailed) {
+      _loadFailed = false;
+    }
+    _lastAllowAutoLoad = allowAutoLoad;
+
+    if (_future == null && _cacheChecked && allowAutoLoad && !_loadFailed) {
+      _startLoad(event);
     }
 
     final future = _future;
@@ -254,14 +283,62 @@ class _ImageAttachmentState extends ConsumerState<_ImageAttachment> {
     }
 
     final l10n = context.l10n;
+    final placeholderMinW = math.max(dw, 200.0);
+    final placeholderMinH = math.max(dh, 120.0);
+
+    if (_loadFailed) {
+      return ClipRRect(
+        borderRadius: MvRadius.brLg,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            minWidth: placeholderMinW,
+            maxWidth: maxW,
+            minHeight: placeholderMinH,
+          ),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: MvColors.cardRaised,
+              borderRadius: MvRadius.brLg,
+              border: Border.all(color: MvColors.border),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(
+                    Icons.broken_image_outlined,
+                    color: MvColors.textMuted,
+                    size: 28,
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    l10n.chatAttachmentLoadFailed,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontSize: 12, color: MvColors.text),
+                  ),
+                  const SizedBox(height: 8),
+                  FilledButton.tonalIcon(
+                    key: Key('chat.imageRetryButton.${event.eventId}'),
+                    onPressed: _startManualLoad,
+                    icon: const Icon(Icons.refresh, size: 18),
+                    label: Text(l10n.chatAttachmentRetry),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
     final sizeText = formatBytes(
       imageAttachmentByteSize(event, thumbnail: true),
     );
     final label = sizeText.isNotEmpty
         ? l10n.chatImageLoadButtonWithSize(sizeText)
         : l10n.chatImageLoadButton;
-    final placeholderMinW = math.max(dw, 200.0);
-    final placeholderMinH = math.max(dh, 120.0);
 
     return ClipRRect(
       borderRadius: MvRadius.brLg,
